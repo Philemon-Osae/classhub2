@@ -1,5 +1,5 @@
-export const SUPABASE_URL = "https://YOUR_PROJECT_ID.supabase.co";
-export const SUPABASE_KEY = "YOUR_ANON_PUBLIC_KEY";
+export const SUPABASE_URL = "https://tfndjpwviuyqpudwtmjf.supabase.co";
+export const SUPABASE_KEY = "sb_publishable_VKBTHK552bDlDWctOoGn-Q_4Qk_7-3q";
 
 export const COURSES = [
  {code:"MATH 127",name:"Discrete Mathematics",lecturer:"Dr. Isaac Akoto"},
