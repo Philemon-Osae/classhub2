@@ -1,0 +1,6 @@
+.in{width:100%;background:#0f0f14;border:1px solid #374151;border-radius:.75rem;padding:.75rem;margin-bottom:.6rem;color:#fff}
+.card{background:#1a1a23;border:1px solid #1f2937;border-radius:1rem;padding:1rem;margin-bottom:.75rem}
+.tab{white-space:nowrap;padding:.5rem .9rem;border-radius:999px;font-size:.8rem;background:#1a1a23}
+.tab.on{background:#fff;color:#000;font-weight:700}
+.btn{background:#4f46e5;padding:.6rem 1rem;border-radius:.75rem;font-weight:700;font-size:.85rem}
+.btn:disabled{opacity:.5}
