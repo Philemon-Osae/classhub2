@@ -1,28 +1,84 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ClassHub - GCTU BWAD L100</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>ClassHub - GCTU BWAD L100</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Theme and stylesheet -->
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="stylesheet" href="./style.css">
 </head>
+
 <body class="bg-[#0f0f14] text-white min-h-screen">
-<header class="sticky top-0 z-50 bg-[#0f0f14]/95 backdrop-blur border-b border-gray-800 p-4 flex justify-between items-center">
-  <div><h1 class="font-bold text-xl">ClassHub <span class="text-gray-500 text-sm">GCTU BWAD</span></h1>
-  <p class="text-[11px] text-gray-500">WhatsApp for chat. ClassHub for finding.</p></div>
-  <div class="flex gap-2 items-center"><span id="userInfo" class="text-xs text-gray-400"></span>
-  <button id="logout" class="hidden text-xs bg-gray-800 px-3 py-1.5 rounded-full">Logout</button></div>
-</header>
-<div id="auth" class="hidden"></div>
-<div id="app" class="hidden max-w-5xl mx-auto">
-  <nav id="nav" class="flex gap-1 overflow-x-auto p-3 sticky top-[73px] bg-[#0f0f14] z-40"></nav>
-  <main class="p-4 pb-20">
-    <input id="search" placeholder="Search materials..." class="in">
-    <div id="content"></div>
-  </main>
-</div>
-<script type="module" src="app.js"></script>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-50 bg-[#0f0f14]/95 backdrop-blur border-b border-gray-800 p-4 flex justify-between items-center">
+
+    <div>
+      <h1 class="font-bold text-xl">
+        ClassHub
+        <span class="text-gray-500 text-sm">GCTU BWAD</span>
+      </h1>
+
+      <p class="text-[11px] text-gray-500">
+        WhatsApp for chat. ClassHub for finding.
+      </p>
+    </div>
+
+    <div class="flex gap-2 items-center">
+      <span id="userInfo" class="text-xs text-gray-400"></span>
+
+      <button
+        id="logout"
+        type="button"
+        class="hidden text-xs bg-gray-800 px-3 py-1.5 rounded-full"
+      >
+        Logout
+      </button>
+    </div>
+
+  </header>
+
+  <!-- Login and registration -->
+  <div id="auth" class="hidden"></div>
+
+  <!-- Main ClassHub application -->
+  <div id="app" class="hidden max-w-5xl mx-auto">
+
+    <!-- Navigation tabs -->
+    <nav
+      id="nav"
+      class="flex gap-1 overflow-x-auto p-3 sticky top-[73px] bg-[#0f0f14] z-40"
+    ></nav>
+
+    <!-- Main page content -->
+    <main class="p-4 pb-20">
+
+      <input
+        id="search"
+        type="search"
+        placeholder="Search materials..."
+        class="in"
+        aria-label="Search materials"
+      >
+
+      <div id="content"></div>
+
+    </main>
+  </div>
+
+  <!-- Main application JavaScript -->
+  <script type="module" src="./app.js"></script>
+
+  <!-- AI Study Assistant JavaScript -->
+  <script src="./ai-study.js" defer></script>
+
 </body>
 </html>
