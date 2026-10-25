@@ -2,7 +2,8 @@
 import OpenAI from "openai";
 
 const openai = new OpenAI({
-  apiKey: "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",
+  apiKey: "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". 
+process.env.OPENAI_API_KEY,
 });
 
 const tasks = {
