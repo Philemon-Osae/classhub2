@@ -34,8 +34,7 @@ const TABS = [
   ["courses", "Courses"],
   ["pastq", "Past Questions"],
   ["tt", "Timetable"],
-  ["req", "Requests"],
-  ["ai", "AI Study Assistant"]
+  ["req", "Requests"]
 ];
 
 const wa = m => "https://wa.me/?text=" + encodeURIComponent(m);
