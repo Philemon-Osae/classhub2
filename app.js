@@ -22,7 +22,7 @@ const esc = s =>
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  }[c]));
+  }));
 
 const safeUrl = u => /^https?:\/\//.test(u || "") ? u : "";
 const mail = i => i + "@classhub.app";
