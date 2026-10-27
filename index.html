@@ -1,50 +1,83 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ClassHub - GCTU BWAD</title>
+
+  <title>ClassHub - GCTU BWAD </title>
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Theme and stylesheet -->
   <meta name="theme-color" content="#4f46e5">
-  <link rel="stylesheet" href="./style.css?v=8">
+  <link rel="stylesheet" href="./style.css">
 </head>
+
 <body class="bg-[#0f0f14] text-white min-h-screen">
 
+  <!-- Header -->
   <header class="sticky top-0 z-50 bg-[#0f0f14]/95 backdrop-blur border-b border-gray-800 p-4 flex justify-between items-center">
+
     <div>
-      <h1 class="font-bold text-xl">ClassHub <span class="text-gray-500 text-sm">GCTU BWAD</span></h1>
-      <p class="text-[11px] text-gray-500">WhatsApp for chat. ClassHub for finding.</p>
+      <h1 class="font-bold text-xl">
+        ClassHub
+        <span class="text-gray-500 text-sm">GCTU BWAD</span>
+      </h1>
+
+      <p class="text-[11px] text-gray-500">
+        WhatsApp for chat. ClassHub for finding.
+      </p>
     </div>
+
     <div class="flex gap-2 items-center">
       <span id="userInfo" class="text-xs text-gray-400"></span>
-      <button id="logout" type="button" class="hidden text-xs bg-gray-800 px-3 py-1.5 rounded-full">Logout</button>
+
+      <button
+        id="logout"
+        type="button"
+        class="hidden text-xs bg-gray-800 px-3 py-1.5 rounded-full"
+      >
+        Logout
+      </button>
     </div>
+
   </header>
 
+  <!-- Login and registration -->
   <div id="auth" class="hidden"></div>
 
+  <!-- Main ClassHub application -->
   <div id="app" class="hidden max-w-5xl mx-auto">
-    <nav id="nav" class="flex gap-1 overflow-x-auto p-3 sticky top-[73px] bg-[#0f0f14] z-40"></nav>
+
+    <!-- Navigation tabs -->
+    <nav
+      id="nav"
+      class="flex gap-1 overflow-x-auto p-3 sticky top-[73px] bg-[#0f0f14] z-40"
+    ></nav>
+
+    <!-- Main page content -->
     <main class="p-4 pb-20">
-      <input id="search" type="search" placeholder="Search materials..." class="in" aria-label="Search materials">
+
+      <input
+        id="search"
+        type="search"
+        placeholder="Search materials..."
+        class="in"
+        aria-label="Search materials"
+      >
+
       <div id="content"></div>
+
     </main>
   </div>
 
-  <!-- PDF READER MODAL - NEW -->
-  <div id="readerModal" class="hidden fixed inset-0 z-[100] bg-[#0f0f14] flex flex-col">
-    <div class="p-3 border-b border-gray-800 flex justify-between items-center bg-[#0f0f14]">
-      <div>
-        <p id="readerTitle" class="font-bold text-sm truncate max-w-[200px]"></p>
-        <p id="readerMeta" class="text-[11px] text-gray-500"></p>
-      </div>
-      <button onclick="closeReader()" class="bg-white text-black px-4 py-1.5 rounded-full text-xs font-bold">Close ✕</button>
-    </div>
-    <div id="readerBody" class="flex-1 overflow-auto bg-white"></div>
-  </div>
+  <!-- Main application JavaScript -->
+  <script type="module" src="./app.js"></script>
 
-  <script type="module" src="./config.js?v=8"></script>
-  <script type="module" src="./app.js?v=8"></script>
-  <script src="./ai-study.js?v=8" defer></script>
+  <!-- AI Study Assistant JavaScript -->
+  <script src="./ai-study.js" defer></script>
+
 </body>
 </html>
