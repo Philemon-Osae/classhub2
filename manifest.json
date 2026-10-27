@@ -1,30 +1,9 @@
 {
-  "name": "ClassHub - GCTU BWAD",
+  "name": "ClassHub GCTU BWAD",
   "short_name": "ClassHub",
-  "description": "WhatsApp for chat. ClassHub for finding.",
-  "start_url": "/?pwa=1",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#0f0f14",
   "theme_color": "#4f46e5",
-  "orientation": "portrait",
-  "icons": [
-    {
-      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png",
-      "sizes": "72x72",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
+  "icons": [{ "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png", "sizes": "192x192", "type": "image/png" }]
 }
