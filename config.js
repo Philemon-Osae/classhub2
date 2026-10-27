@@ -12,25 +12,16 @@ export const COURSES = [
 ];
 
 export const TIMETABLE = {
- MON: [], // FREE
- TUE: [["7-9 AM","CICS 111 Principles of Programming - ROOM D1"]],
- WED: [["7-9 AM","MATH 123 Computational Mathematics - ROOM D4B"], ["11 AM-1 PM","CIIS 151 Microcomputer Applications - ROOM D4"]],
- THU: [["1-3 PM","CIIS 115 Introduction to Computer Systems - ROOM D1"]],
- FRI: [["9-11 AM","MATH 127 Discrete Mathematics - ROOM D2A"], ["11 AM-1 PM","CIET 151 Sociology of Technology - ROOM D1"], ["1-3 PM","CIMP 235 Fundamentals of Mobile Computing - ROOM G19"]]
+ MON: [],
+ TUE: [["7-9 AM","CICS 111 - ROOM D1"]],
+ WED: [["7-9 AM","MATH 123 - ROOM D4B"], ["11 AM-1 PM","CIIS 151 - ROOM D4"]],
+ THU: [["1-3 PM","CIIS 115 - ROOM D1"]],
+ FRI: [["9-11 AM","MATH 127 - ROOM D2A"], ["11 AM-1 PM","CIET 151 - ROOM D1"], ["1-3 PM","CIMP 235 - ROOM G19"]]
 };
 
 export const PERIODS = [
- ["Week 1 (19-23 Oct)","2026-10-19"],
- ["Week 2 (26-30 Oct)","2026-10-26"],
- ["Week 3 (2-6 Nov)","2026-11-02"],
- ["Week 4 (9-13 Nov)","2026-11-09"],
- ["Mid-semester exams, no lectures (16-22 Nov)","2026-11-16"],
- ["Week 5 (23-27 Nov)","2026-11-23"],
- ["Week 6 (30 Nov-4 Dec)","2026-11-30"],
- ["Week 7 (7-11 Dec)","2026-12-07"],
- ["Week 8 (14-18 Dec)","2026-12-14"],
- ["Christmas break (21 Dec-3 Jan)","2026-12-21"],
- ["Week 9 (4-8 Jan)","2027-01-04"],
- ["Week 10 (11-15 Jan)","2027-01-11"],
- ["Semester ended","2027-01-16"]
+ ["Week 1 (19-23 Oct)","2026-10-19"],["Week 2 (26-30 Oct)","2026-10-26"],["Week 3 (2-6 Nov)","2026-11-02"],["Week 4 (9-13 Nov)","2026-11-09"],
+ ["Mid-semester exams","2026-11-16"],["Week 5 (23-27 Nov)","2026-11-23"],["Week 6 (30 Nov-4 Dec)","2026-11-30"],
+ ["Week 7 (7-11 Dec)","2026-12-07"],["Week 8 (14-18 Dec)","2026-12-14"],["Christmas break","2026-12-21"],
+ ["Week 9 (4-8 Jan)","2027-01-04"],["Week 10 (11-15 Jan)","2027-01-11"],["Semester ended","2027-01-16"]
 ];
