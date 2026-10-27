@@ -1,7 +1,6 @@
 /* ========================================
    ORIGINAL CLASSHUB STYLES
 ======================================== */
-
 .in {
     width: 100%;
     background: #0f0f14;
@@ -11,7 +10,6 @@
     margin-bottom: 0.6rem;
     color: #fff;
 }
-
 .card {
     background: #1a1a23;
     border: 1px solid #1f2937;
@@ -19,7 +17,6 @@
     padding: 1rem;
     margin-bottom: 0.75rem;
 }
-
 .tab {
     white-space: nowrap;
     padding: 0.5rem 0.9rem;
@@ -27,13 +24,11 @@
     font-size: 0.8rem;
     background: #1a1a23;
 }
-
 .tab.on {
     background: #fff;
     color: #000;
     font-weight: 700;
 }
-
 .btn {
     background: #4f46e5;
     color: #fff;
@@ -44,110 +39,36 @@
     border: none;
     cursor: pointer;
 }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
+/* ========================================
+   PDF READER - NEW
+======================================== */
+#readerModal { backdrop-filter: blur(12px); }
+#readerBody { background: #111118; }
+#readerBody iframe { min-height: 80vh; background: white; }
+#readerTitle { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
 
 /* ========================================
    AI STUDY ASSISTANT STYLES
 ======================================== */
-
-.ai-study {
-    width: 100%;
-    max-width: 850px;
-    margin: 0 auto;
-}
-
-/* AI question and notes text areas */
-.ai-study textarea {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    resize: vertical;
-    min-height: 90px;
-    line-height: 1.6;
-}
-
-/* AI study mode dropdown */
-.ai-study select {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    background: #0f0f14;
-    color: #fff;
-    border: 1px solid #374151;
-    border-radius: 0.75rem;
-    padding: 0.75rem;
-    margin-bottom: 0.6rem;
-}
-
-.ai-study select option {
-    background: #1a1a23;
-    color: #fff;
-}
-
-/* AI submit button */
-.ai-study #askAI {
-    width: 100%;
-    margin-top: 0.75rem;
-}
-
-.ai-study #askAI:disabled {
-    opacity: 0.65;
-    cursor: wait;
-}
-
-/* AI response area */
-.ai-answer {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    line-height: 1.75;
-    font-size: 0.95rem;
-    color: #e5e7eb;
-    background: #111118;
-    border: 1px solid #272733;
-    border-radius: 0.75rem;
-    padding: 1rem;
-}
-
-.ai-answer:empty {
-    display: none;
-}
-
-/* AI status messages */
-.ai-study #aiStatus {
-    overflow-wrap: anywhere;
-}
-
-/* Keyboard focus */
-.in:focus,
-.ai-study textarea:focus,
-.ai-study select:focus {
-    outline: 2px solid #6366f1;
-    outline-offset: 1px;
-}
+.ai-study { width: 100%; max-width: 850px; margin: 0 auto; }
+.ai-study textarea { display: block; width: 100%; box-sizing: border-box; resize: vertical; min-height: 90px; line-height: 1.6; }
+.ai-study select { display: block; width: 100%; box-sizing: border-box; background: #0f0f14; color: #fff; border: 1px solid #374151; border-radius: 0.75rem; padding: 0.75rem; margin-bottom: 0.6rem; }
+.ai-study select option { background: #1a1a23; color: #fff; }
+.ai-study #askAI { width: 100%; margin-top: 0.75rem; }
+.ai-study #askAI:disabled { opacity: 0.65; cursor: wait; }
+.ai-answer { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; font-size: 0.95rem; color: #e5e7eb; background: #111118; border: 1px solid #272733; border-radius: 0.75rem; padding: 1rem; }
+.ai-answer:empty { display: none; }
+.ai-study #aiStatus { overflow-wrap: anywhere; }
+.in:focus, .ai-study textarea:focus, .ai-study select:focus { outline: 2px solid #6366f1; outline-offset: 1px; }
 
 /* ========================================
    MOBILE RESPONSIVENESS
 ======================================== */
-
 @media (max-width: 640px) {
-    .ai-study {
-        width: 100%;
-    }
-
-    .ai-study h2 {
-        font-size: 1.5rem;
-    }
-
-    .ai-study .card {
-        padding: 1rem;
-    }
-
-    .ai-study textarea,
-    .ai-study select {
-        font-size: 16px;
-    }
+    .ai-study { width: 100%; }
+    .ai-study h2 { font-size: 1.5rem; }
+    .ai-study .card { padding: 1rem; }
+    .ai-study textarea, .ai-study select { font-size: 16px; }
 }
