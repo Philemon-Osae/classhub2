@@ -1,25 +1,21 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 import { SUPABASE_URL, SUPABASE_KEY, COURSES, TIMETABLE, PERIODS } from "./config.js";
-
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 window.classHubSupabase = sb;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const safeUrl = u => /^https?:\/\//.test(u || "") ? u : "";
-const mail = i => i + "@classhub.app";
+const at = String.fromCharCode(64);
+const mail = i => `${i}${at}classhub.app`;
 const DAYS = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
 const TABS = [["home","Home"],["ann","Announcements"],["courses","Courses"],["pastq","Past Questions"],["tt","Timetable"],["req","Requests"]];
 const wa = m => "https://wa.me/?text=" + encodeURIComponent(m);
 const period = () => { const t=new Date().toLocaleDateString("en-CA"); let p="Before Week 1"; for(const [l,s] of PERIODS){if(s<=t)p=l;} return p; };
 const cd = iso => { if(!iso) return ""; const d=new Date(iso)-Date.now(); if(d<=0) return '<span class="text-red-500">OVERDUE</span>'; const dd=Math.floor(d/864e5); const h=Math.floor((d%864e5)/36e5); const m=Math.floor((d%36e5)/6e4); return `<span class="${d<864e5?"text-red-400":"text-green-400"}">${dd}d ${h}h ${m}m left</span>`; };
-
 let me=null, tab="home", mats=[], anns=[], reqs=[], seen={}, mode="login", busy=false, lastMsg="", q="";
-
-// AUTO-CREATE READER MODAL - WORKS EVEN IF index.html IS OLD
 if(!document.getElementById('readerModal')){
   document.body.insertAdjacentHTML('beforeend', `<div id="readerModal" class="hidden fixed inset-0 z-[100] bg-[#0f0f14] flex flex-col"><div class="p-3 border-b border-gray-800 flex justify-between items-center bg-[#0f0f14]"><div><p id="readerTitle" class="font-bold text-sm"></p><p id="readerMeta" class="text-[11px] text-gray-500"></p></div><button onclick="closeReader()" class="bg-white text-black px-4 py-1.5 rounded-full text-xs font-bold">Close ✕</button></div><div id="readerBody" class="flex-1 overflow-auto bg-white"></div></div>`);
 }
-
 function authView(){
   $("#app").classList.add("hidden"); $("#logout").classList.add("hidden"); $("#userInfo").textContent="";
   const a=$("#auth"); const reg=mode==="register"; a.classList.remove("hidden");
@@ -28,11 +24,11 @@ function authView(){
 }
 async function submit(){
   const i=$("#fi").value.trim(); const p=$("#fp").value; const err=m=>$("#err").textContent=m;
-  if(!/^\d{10}$/.test(i)) return err("Index must be 10 digits."); if(p.length<6) return err("Password needs 6 or more characters."); $("#go").disabled=true;
+  if(!/^\d{10}$/.test(i)) return err("Index must be 10 digits."); if(p.length<6) return err("Password needs 6+ characters."); $("#go").disabled=true;
   if(mode==="login"){ const {error}=await sb.auth.signInWithPassword({email:mail(i),password:p}); if(error){err("Wrong index or password."); $("#go").disabled=false;} return; }
   const name=$("#fn").value.trim(); if(!name){$("#go").disabled=false; return err("Enter your name.");}
   const code=$("#fc").value.trim(); busy=true;
-  const {error}=await sb.auth.signUp({email:mail(i),password:p,options:{data:{index_number:i,[STRIPPED]
+  const {error}=await sb.auth.signUp({email:mail(i),password:p,options:{data:{index_number:i, full_name:name, rep_code:code}}});
   busy=false; $("#go").disabled=false;
   if(error) return err(/already/i.test(error.message)?"This index is already registered. Sign in instead.":code?"Wrong rep code.":"Could not create account.");
   const {data}=await sb.auth.getSession(); if(data.session) boot(data.session.user); else err("Account created. Turn off email confirmation in Supabase, then sign in.");
@@ -56,44 +52,29 @@ async function load(){
 setInterval(load,30000);
 setInterval(()=>{if(me&&tab==="home") render();},60000);
 const isRep=()=>me?.role==="rep";
-
-// UPDATED - NOW HAS BOTH READ + DOWNLOAD
 const link = m => {
   const u=safeUrl(m.url);
   if(!u) return '<span class="text-[11px] text-gray-600">no file</span>';
-  return `<div class="flex gap-1">
-    <button onclick="openReader('${esc(u)}','${esc(m.title)}','${esc(m.course)}','${esc(m.id)}')" class="bg-white text-black px-3 py-1.5 rounded-full text-xs font-bold">Read 📖</button>
-    <a href="${esc(u)}" download target="_blank" rel="noopener" class="bg-gray-800 text-white px-3 py-1.5 rounded-full text-xs font-bold">⬇️</a>
-  </div>`;
+  return `<div class="flex gap-1"><button onclick="openReader('${esc(u)}','${esc(m.title)}','${esc(m.course)}','${esc(m.id)}')" class="bg-white text-black px-3 py-1.5 rounded-full text-xs font-bold">Read 📖</button><a href="${esc(u)}" target="_blank" rel="noopener" class="bg-gray-800 text-white px-3 py-1.5 rounded-full text-xs font-bold">⬇️</a></div>`;
 };
-
 const shareBtn = m => `<a href="${wa(`New on ClassHub: ${m.course} Week ${m.week} - ${m.title}\n${location.origin}`)}" target="_blank" class="text-xs text-green-400 px-2">Share</a>`;
 const delBtn = (c,id) => isRep() ? `<button onclick="del('${c}','${id}')" class="text-xs text-red-400 px-2">Delete</button>` : "";
 const matRow = m => `<div class="card flex justify-between items-center gap-2"><div><p class="font-bold text-sm">${esc(m.course)} - ${esc(m.title)}</p><p class="text-xs text-gray-400">Week ${m.week} | ${esc(m.type)} | by ${esc(m.by_name)} ${isRep()?` | seen by ${seen[m.id]||0}`:""}</p></div><div class="flex items-center gap-1">${link(m)}${shareBtn(m)}${delBtn("materials",m.id)}</div></div>`;
 const empty = t => `<p class="text-sm text-gray-500">${t}</p>`;
 const when = s => s ? new Date(s).toLocaleString() : "just now";
-
 window.openReader = (url, title, course, id) => {
   const modal=document.getElementById('readerModal');
   const body=document.getElementById('readerBody');
   document.getElementById('readerTitle').textContent=title;
   document.getElementById('readerMeta').textContent=course;
   let viewUrl=url;
-  if(url.includes('supabase.co') || url.match(/\.pdf/i)){
-    viewUrl=`https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(url)}`;
-  }
-  if(url.includes('drive.google.com')){
-    viewUrl=url.replace('/view','/preview').replace('/edit','/preview').split('?')[0];
-  }
+  if(url.includes('supabase.co') || url.match(/\.pdf/i)){ viewUrl=`https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(url)}`; }
+  if(url.includes('drive.google.com')){ viewUrl=url.replace('/view','/preview').replace('/edit','/preview').split('?')[0]; }
   body.innerHTML=`<iframe src="${viewUrl}" class="w-full border-0 bg-white" style="height:85vh" allow="autoplay"></iframe>`;
   modal.classList.remove('hidden'); document.body.style.overflow='hidden';
   if(id) seenIt(id);
 };
-window.closeReader = () => {
-  document.getElementById('readerModal').classList.add('hidden');
-  document.getElementById('readerBody').innerHTML=''; document.body.style.overflow='';
-};
-
+window.closeReader = () => { document.getElementById('readerModal').classList.add('hidden'); document.getElementById('readerBody').innerHTML=''; document.body.style.overflow=''; };
 function render(){
   if(!me) return;
   const f=document.activeElement; if(f&&f.closest("#content")&&["INPUT","SELECT","TEXTAREA"].includes(f.tagName)) return;
