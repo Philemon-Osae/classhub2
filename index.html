@@ -3,48 +3,181 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>ClassHub - GCTU BWAD</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+
+  <meta name="description" content="ClassHub GCTU BWAD - Find course materials, announcements, past questions and your timetable.">
   <meta name="theme-color" content="#4f46e5">
+
   <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png">
-  <link rel="stylesheet" href="./style.css?v=13">
+  <link rel="apple-touch-icon"
+        href="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png">
+  <link rel="stylesheet" href="./style.css?v=14">
+
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
+
 <body class="bg-[#0f0f14] text-white min-h-screen">
+
+  <!-- HEADER -->
   <header class="sticky top-0 z-50 bg-[#0f0f14]/95 backdrop-blur border-b border-gray-800 p-4 flex justify-between items-center">
+
     <div>
-      <h1 class="font-bold text-xl">ClassHub <span class="text-gray-500 text-sm">GCTU BWAD</span></h1>
-      <p class="text-[11px] text-gray-500">WhatsApp for chat. ClassHub for finding.</p>
+      <h1 class="font-bold text-xl">
+        ClassHub
+        <span class="text-gray-500 text-sm">GCTU BWAD</span>
+      </h1>
+
+      <p class="text-[11px] text-gray-500">
+        WhatsApp for chat. ClassHub for finding.
+      </p>
     </div>
+
     <div class="flex gap-2 items-center">
       <span id="userInfo" class="text-xs text-gray-400"></span>
-      <button id="installBtn" class="hidden bg-white text-black px-3 py-1 rounded-full text-xs font-bold">Install 📲</button>
-      <button id="logout" type="button" class="hidden text-xs bg-gray-800 px-3 py-1.5 rounded-full">Logout</button>
+
+      <button
+        id="installBtn"
+        type="button"
+        class="hidden bg-white text-black px-3 py-1 rounded-full text-xs font-bold">
+        Install 📲
+      </button>
+
+      <button
+        id="logout"
+        type="button"
+        class="hidden text-xs bg-gray-800 px-3 py-1.5 rounded-full">
+        Logout
+      </button>
     </div>
+
   </header>
+
+  <!-- AUTHENTICATION -->
   <div id="auth" class="hidden"></div>
+
+  <!-- MAIN APPLICATION -->
   <div id="app" class="hidden max-w-5xl mx-auto">
-    <nav id="nav" class="flex gap-1 overflow-x-auto p-3 sticky top-[73px] bg-[#0f0f14] z-40"></nav>
+
+    <nav
+      id="nav"
+      class="flex gap-1 overflow-x-auto p-3 sticky top-[73px] bg-[#0f0f14] z-40">
+    </nav>
+
     <main class="p-4 pb-20">
-      <input id="search" type="search" placeholder="Search materials..." class="in">
+      <input
+        id="search"
+        type="search"
+        placeholder="Search materials..."
+        class="in">
+
       <div id="content"></div>
     </main>
+
   </div>
+
+  <!-- PWA INSTALLATION AND SERVICE WORKER -->
   <script>
-    if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=13'); }
-    let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', (e)=>{
-      e.preventDefault(); deferredPrompt=e;
-      document.getElementById('installBtn').classList.remove('hidden');
-    });
-    document.getElementById('installBtn')?.addEventListener('click', async()=>{
-      if(!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt=null;
-      document.getElementById('installBtn').classList.add('hidden');
-    });
+    (() => {
+      const installBtn = document.getElementById("installBtn");
+
+      let deferredPrompt = null;
+
+      // Detect whether ClassHub is already running as an installed app.
+      function isInstalled() {
+        return window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true;
+      }
+
+      // Hide the installation button if already installed.
+      if (isInstalled()) {
+        installBtn?.classList.add("hidden");
+      }
+
+      // Register the existing service worker.
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", async () => {
+          try {
+            const registration =
+              await navigator.serviceWorker.register("./sw.js?v=14");
+
+            console.log(
+              "ClassHub service worker registered:",
+              registration.scope
+            );
+          } catch (error) {
+            console.error(
+              "ClassHub service worker registration failed:",
+              error
+            );
+          }
+        });
+      }
+
+      // Receive the browser's native installation prompt.
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+
+        deferredPrompt = event;
+
+        if (!isInstalled() && installBtn) {
+          installBtn.textContent = "Install 📲";
+          installBtn.classList.remove("hidden");
+        }
+      });
+
+      // Handle the installation button.
+      installBtn?.addEventListener("click", async () => {
+        if (isInstalled()) {
+          installBtn.classList.add("hidden");
+          return;
+        }
+
+        // Use the native browser prompt when available.
+        if (deferredPrompt) {
+          try {
+            await deferredPrompt.prompt();
+
+            const choice = await deferredPrompt.userChoice;
+
+            console.log(
+              "ClassHub installation result:",
+              choice.outcome
+            );
+          } catch (error) {
+            console.error("Installation prompt failed:", error);
+          } finally {
+            deferredPrompt = null;
+            installBtn.classList.add("hidden");
+          }
+
+          return;
+        }
+
+        // Manual installation fallback.
+        alert(
+          "To install ClassHub:\n\n" +
+          "1. Open this website in Chrome.\n" +
+          "2. Tap the three-dot menu (⋮).\n" +
+          "3. Choose 'Install app' or 'Add to Home screen'.\n\n" +
+          "If neither option appears, your browser may not " +
+          "currently support installation or ClassHub may not " +
+          "meet its installation requirements."
+        );
+      });
+
+      // Hide the button after successful installation.
+      window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        installBtn?.classList.add("hidden");
+
+        console.log("ClassHub was installed successfully.");
+      });
+    })();
   </script>
-  <script type="module" src="./app.js?v=13"></script>
+
+  <!-- EXISTING CLASSHUB APPLICATION -->
+  <script type="module" src="./app.js?v=14"></script>
+
 </body>
 </html>
