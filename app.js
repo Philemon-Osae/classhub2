@@ -16,7 +16,7 @@ let me=null, tab="home", mats=[], anns=[], reqs=[], seen={}, mode="login", busy=
 
 // --- MODALS ---
 if(!document.getElementById('readerModal')){
-  document.body.insertAdjacentHTML('beforeend', `<div id="readerModal" class="hidden fixed inset-0 z-[100] bg-[#0f0f14] flex flex-col"><div class="p-3 border-b border-gray-800 flex justify-between items-center bg-[#0f0f14]"><div><p id="readerTitle" class="font-bold text-sm"></p><p id="readerMeta" class="text-[11px] text-gray-500"></p></div><button onclick="closeReader()" class="bg-white text-black px-4 py-1.5 rounded-full text-xs font-bold">Close ✕</button></div><div id="readerBody" class="flex-1 overflow-auto bg-white"></div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div id="readerModal" class="hidden fixed inset-0 z-[100] bg-[#0f0f14] flex flex-col"><div class="p-3 border-b border-gray-800 flex justify-between items-center bg-[#0f0f14]"><div><p id="readerTitle" class="font-bold text-sm"></p><p id="readerMeta" class="text-[11px] text-gray-500"></p></div><button onclick="closeReader()" class="bg-white text-black px-4 py-1.5 rounded-full text-xs font-bold">Close ✕</button></div><div id="readerBody" class="flex-1 overflow-auto bg-white flex flex-col"></div></div>`);
 }
 if(!document.getElementById('appConfirm')){
   document.body.insertAdjacentHTML('beforeend', `
@@ -111,19 +111,33 @@ const delBtn = (c,id) => isRep() ? `<button onclick="del('${c}','${id}')" class=
 const matRow = m => `<div class="card flex justify-between items-center gap-2"><div><p class="font-bold text-sm">${esc(m.course)} - ${esc(m.title)}</p><p class="text-xs text-gray-400">Week ${m.week} | ${esc(m.type)} | by ${esc(m.by_name)} ${isRep()?` | seen by ${seen[m.id]||0}`:""}</p></div><div class="flex items-center gap-1">${link(m)}${shareBtn(m)}${delBtn("materials",m.id)}</div></div>`;
 const empty = t => `<p class="text-sm text-gray-500">${t}</p>`;
 const when = s => s ? new Date(s).toLocaleString() : "just now";
+
+// --- FIXED READER - NO GVIEW FOR SUPABASE ---
 window.openReader = (url, title, course, id) => {
   const modal=document.getElementById('readerModal');
   const body=document.getElementById('readerBody');
   document.getElementById('readerTitle').textContent=title;
   document.getElementById('readerMeta').textContent=course;
-  let viewUrl=url;
-  if(url.includes('supabase.co') || url.match(/\.pdf/i)){ viewUrl=`https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(url)}`; }
-  if(url.includes('drive.google.com')){ viewUrl=url.replace('/view','/preview').replace('/edit','/preview').split('?')[0]; }
-  body.innerHTML=`<iframe src="${viewUrl}" class="w-full border-0 bg-white" style="height:85vh" allow="autoplay"></iframe>`;
-  modal.classList.remove('hidden'); document.body.style.overflow='hidden';
+  let viewUrl = url;
+  // Only Google Drive needs special handling
+  if(url.includes('drive.google.com')){
+    viewUrl = url.replace('/view','/preview').replace('/edit','/preview').split('?')[0];
+  }
+  // Supabase PDFs use direct URL - browser's native PDF viewer handles it
+  body.innerHTML=`
+    <div class="bg-[#0f0f14] border-b border-gray-800 p-2 flex gap-2 sticky top-0">
+      <a href="${url}" target="_blank" class="bg-white text-black px-3 py-1.5 rounded-full text-xs font-bold">Open in new tab ↗️</a>
+      <a href="${url}" download class="bg-gray-800 text-white px-3 py-1.5 rounded-full text-xs font-bold">Download ⬇️</a>
+      <a href="${wa(`Check this on ClassHub: ${title} - ${url}`)}" target="_blank" class="bg-green-600 text-white px-3 py-1.5 rounded-full text-xs font-bold">WhatsApp</a>
+    </div>
+    <iframe src="${viewUrl}" class="w-full flex-1 border-0 bg-white" style="height:85vh" allow="autoplay"></iframe>
+  `;
+  modal.classList.remove('hidden'); 
+  document.body.style.overflow='hidden';
   if(id) seenIt(id);
 };
 window.closeReader = () => { document.getElementById('readerModal').classList.add('hidden'); document.getElementById('readerBody').innerHTML=''; document.body.style.overflow=''; };
+
 function render(){
   if(!me) return;
   const f=document.activeElement; if(f&&f.closest("#content")&&["INPUT","SELECT","TEXTAREA"].includes(f.tagName)) return;
