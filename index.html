@@ -6,11 +6,14 @@
   <title>ClassHub - GCTU BWAD</title>
   <meta name="description" content="ClassHub GCTU BWAD - Find course materials, announcements, past questions and your timetable.">
   <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ClassHub">
 
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/icon-192x192.png">
   <link rel="icon" type="image/png" href="./icons/icon-192x192.png">
-  <link rel="stylesheet" href="./style.css?v=14">
+  <link rel="stylesheet" href="./style.css?v=15">
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-[#0f0f14] text-white min-h-screen">
@@ -37,24 +40,18 @@
     </main>
   </div>
 
-  <!-- NO MORE alert() - Custom in-app modal -->
   <script>
   (() => {
     const installBtn = document.getElementById("installBtn");
     let deferredPrompt = null;
-
-    function isInstalled() {
-      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-    }
+    const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
     if (isInstalled()) installBtn?.classList.add("hidden");
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
-        try {
-          const reg = await navigator.serviceWorker.register("./sw.js?v=14");
-          console.log("SW:", reg.scope);
-        } catch (e) { console.error(e); }
+        try { await navigator.serviceWorker.register("./sw.js?v=15"); } catch(e){}
       });
     }
 
@@ -64,6 +61,10 @@
       if (!isInstalled()) installBtn?.classList.remove("hidden");
     });
 
+    if (isIos && !isInstalled()) {
+      installBtn?.classList.remove("hidden");
+    }
+
     installBtn?.addEventListener("click", async () => {
       if (deferredPrompt) {
         await deferredPrompt.prompt();
@@ -72,10 +73,13 @@
         installBtn.classList.add("hidden");
         return;
       }
-      // Custom modal instead of alert()
       const d = document.createElement('div');
       d.className = 'fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
-      d.innerHTML = `<div class="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 max-w-sm w-full"><h3 class="font-bold text-white mb-2">Install ClassHub</h3><p class="text-sm text-gray-400 mb-4">1. Open in Chrome<br>2. Tap ⋮ menu<br>3. Choose <b>Install app</b> or <b>Add to Home screen</b></p><button onclick="this.closest('.fixed').remove()" class="w-full bg-white text-black py-2 rounded-full text-sm font-bold">OK</button></div>`;
+      if (isIos) {
+        d.innerHTML = `<div class="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 max-w-sm w-full"><h3 class="font-bold text-white mb-2">Install on iPhone</h3><p class="text-sm text-gray-400 mb-4">1. Tap Share <span style="font-size:18px">⎙</span> at bottom<br>2. Scroll -> <b>Add to Home Screen</b> ➕<br>3. Tap <b>Add</b></p><button onclick="this.closest('.fixed').remove()" class="w-full bg-white text-black py-2 rounded-full text-sm font-bold">OK</button></div>`;
+      } else {
+        d.innerHTML = `<div class="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 max-w-sm w-full"><h3 class="font-bold text-white mb-2">Install ClassHub</h3><p class="text-sm text-gray-400 mb-4">1. Open in Chrome<br>2. Tap ⋮ menu<br>3. Choose <b>Install app</b> or <b>Add to Home screen</b></p><button onclick="this.closest('.fixed').remove()" class="w-full bg-white text-black py-2 rounded-full text-sm font-bold">OK</button></div>`;
+      }
       document.body.appendChild(d);
     });
 
@@ -86,6 +90,6 @@
   })();
   </script>
 
-  <script type="module" src="./app.js?v=14"></script>
+  <script type="module" src="./app.js?v=15"></script>
 </body>
 </html>
