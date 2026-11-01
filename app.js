@@ -13,9 +13,58 @@ const wa = m => "https://wa.me/?text=" + encodeURIComponent(m);
 const period = () => { const t=new Date().toLocaleDateString("en-CA"); let p="Before Week 1"; for(const [l,s] of PERIODS){if(s<=t)p=l;} return p; };
 const cd = iso => { if(!iso) return ""; const d=new Date(iso)-Date.now(); if(d<=0) return '<span class="text-red-500">OVERDUE</span>'; const dd=Math.floor(d/864e5); const h=Math.floor((d%864e5)/36e5); const m=Math.floor((d%36e5)/6e4); return `<span class="${d<864e5?"text-red-400":"text-green-400"}">${dd}d ${h}h ${m}m left</span>`; };
 let me=null, tab="home", mats=[], anns=[], reqs=[], seen={}, mode="login", busy=false, lastMsg="", q="";
+
+// --- MODALS ---
 if(!document.getElementById('readerModal')){
   document.body.insertAdjacentHTML('beforeend', `<div id="readerModal" class="hidden fixed inset-0 z-[100] bg-[#0f0f14] flex flex-col"><div class="p-3 border-b border-gray-800 flex justify-between items-center bg-[#0f0f14]"><div><p id="readerTitle" class="font-bold text-sm"></p><p id="readerMeta" class="text-[11px] text-gray-500"></p></div><button onclick="closeReader()" class="bg-white text-black px-4 py-1.5 rounded-full text-xs font-bold">Close ✕</button></div><div id="readerBody" class="flex-1 overflow-auto bg-white"></div></div>`);
 }
+if(!document.getElementById('appConfirm')){
+  document.body.insertAdjacentHTML('beforeend', `
+  <div id="appConfirm" class="hidden fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+      <h3 id="confirmTitle" class="font-bold text-white text-[15px] mb-2">Delete this?</h3>
+      <p id="confirmText" class="text-sm text-gray-400 mb-6">This action cannot be undone.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirm()" class="px-4 py-2 rounded-full bg-white/10 text-white text-sm">Cancel</button>
+        <button id="confirmOk" class="px-4 py-2 rounded-full bg-red-600 text-white text-sm font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+  <div id="appAlert" class="hidden fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+      <h3 class="font-bold text-white text-[15px] mb-2">Notice</h3>
+      <p id="alertText" class="text-sm text-gray-400 mb-6 whitespace-pre-wrap"></p>
+      <div class="flex justify-end">
+        <button onclick="closeAlert()" class="px-5 py-2 rounded-full bg-white text-black text-sm font-bold">OK</button>
+      </div>
+    </div>
+  </div>`);
+}
+let _confirmAction = null;
+window.showConfirm = (title, msg, onOk) => {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmText').textContent = msg;
+  _confirmAction = onOk;
+  document.getElementById('appConfirm').classList.remove('hidden');
+  document.body.style.overflow='hidden';
+};
+window.closeConfirm = () => {
+  document.getElementById('appConfirm').classList.add('hidden');
+  document.body.style.overflow='';
+  _confirmAction = null;
+};
+window.showAlert = (msg) => {
+  document.getElementById('alertText').textContent = msg;
+  document.getElementById('appAlert').classList.remove('hidden');
+};
+window.closeAlert = () => {
+  document.getElementById('appAlert').classList.add('hidden');
+};
+document.getElementById('confirmOk')?.addEventListener('click', () => {
+  if(_confirmAction) _confirmAction();
+  closeConfirm();
+});
+
 function authView(){
   $("#app").classList.add("hidden"); $("#logout").classList.add("hidden"); $("#userInfo").textContent="";
   const a=$("#auth"); const reg=mode==="register"; a.classList.remove("hidden");
@@ -107,9 +156,16 @@ function repForm(){
 window.go=k=>{tab=k;q="";$("#search").value="";render();};
 $("#search").oninput=e=>{q=e.target.value.trim().toLowerCase();render();};
 window.seenIt=id=>{sb.from("views").insert({material_id:id}).then(()=>{});};
-window.del=async(c,id)=>{if(!confirm("Delete this?")) return; const {error}=await sb.from(c).delete().eq("id",id); if(error) alert(error.message); load();};
-window.postAnn=async()=>{const t=$("#annText").value.trim(); if(!t) return; const {error}=await sb.from("announcements").insert({text:t,pinned:$("#annPin").checked}); if(error) alert(error.message); load();};
-window.postReq=async()=>{const t=$("#reqText").value.trim(); if(!t) return; const {error}=await sb.from("requests").insert({text:t}); if(error) alert(error.message); load();};
+
+window.del=async(c,id)=>{
+  showConfirm("Delete this?", "Are you sure you want to delete this item? This cannot be undone.", async ()=>{
+    const {error}=await sb.from(c).delete().eq("id",id);
+    if(error) showAlert(error.message);
+    load();
+  });
+};
+window.postAnn=async()=>{const t=$("#annText").value.trim(); if(!t) return; const {error}=await sb.from("announcements").insert({text:t,pinned:$("#annPin").checked}); if(error) showAlert(error.message); load();};
+window.postReq=async()=>{const t=$("#reqText").value.trim(); if(!t) return; const {error}=await sb.from("requests").insert({text:t}); if(error) showAlert(error.message); load();};
 window.postMat=async()=>{
   const b=$("#pb"); const course=$("#cCode").value; const week=+$("#cWeek").value; const type=$("#cType").value; const title=$("#cTitle").value.trim()||`Week ${week} ${type}`; const dl=$("#cDl").value; const file=$("#cFile").files[0]; let url=$("#cLink").value.trim();
   b.disabled=true; b.textContent="Posting...";
@@ -118,5 +174,5 @@ window.postMat=async()=>{
     if(url&&!safeUrl(url)) throw Error("Link must start with https://");
     const {error}=await sb.from("materials").insert({course,week,type,title,url:url||null,deadline:dl?new Date(dl).toISOString():null}); if(error) throw error;
     lastMsg=`New on ClassHub: ${course} Week ${week} - ${type}: ${title}${dl?`\nDeadline: ${new Date(dl).toLocaleString()}`:""}\n${location.origin}`;
-  }catch(e){alert("Failed: "+e.message);} b.disabled=false; b.textContent="Post"; await load();
+  }catch(e){showAlert("Failed: "+e.message);} b.disabled=false; b.textContent="Post"; await load();
 };
