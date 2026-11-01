@@ -1,9 +1,9 @@
-const CACHE = "classhub-v14";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icons/icon-192x192.png", "./icons/icon-512x512.png", "./style.css?v=14"];
+const CACHE = "classhub-v15";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icons/icon-192x192.png", "./icons/icon-512x512.png", "./style.css?v=15"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
-  self.skipWaiting(); // force update immediately
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", e => {
@@ -12,7 +12,7 @@ self.addEventListener("activate", e => {
       keys.filter(k => k !== CACHE).map(k => caches.delete(k))
     ))
   );
-  self.clients.claim(); // take control of all tabs
+  self.clients.claim();
 });
 
 self.addEventListener("fetch", e => {
