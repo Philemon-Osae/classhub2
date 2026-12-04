@@ -1,4 +1,4 @@
-ClassHub — Student Resource Portal
+# ClassHub — Student Resource Portal
 
 A centralised digital platform for accessing academic resources and staying connected with university activities.
 
@@ -10,7 +10,7 @@ Built with simplicity and accessibility in mind, ClassHub provides a central pla
 
 ---
 
-Project Overview
+## Project Overview
 
 Finding academic resources across different platforms and communication channels can be inconvenient for university students.
 
@@ -18,7 +18,7 @@ ClassHub addresses this challenge by providing a centralised portal where studen
 
 The application also incorporates authentication, database management and access control to support organised resource management.
 
-Key Features
+## Key Features
 
 - Student Dashboard: A central place to navigate the platform and access academic resources.
 - Announcements: Access important academic and university-related updates.
@@ -32,7 +32,7 @@ Key Features
 - File Storage: Uses Supabase Storage for managing uploaded academic resources.
 - Database Security: Implements PostgreSQL Row Level Security (RLS) policies to control data access.
 
-Application Modules
+## Application Modules
 
 Module| Description
 Home| Main student dashboard
@@ -43,7 +43,7 @@ Timetable| Academic timetable information
 Requests| Student request management
 Upload Centre| Resource submission for authorised representatives
 
-Technology Stack
+## Technology Stack
 
 ClassHub is built using lightweight web technologies and Supabase backend services.
 
@@ -60,7 +60,7 @@ Git & GitHub| Version control and source code management
 
 Architecture: Vanilla JavaScript frontend with a Supabase-powered backend.
 
-Getting Started
+## Getting Started
 
 Follow these steps to set up the project locally.
 
@@ -111,7 +111,7 @@ Key backend services include:
 
 Security policies are an important part of the application's architecture, helping ensure that users can only perform operations permitted by the configured access rules.
 
-Live Application
+## Live Application
 
 ClassHub: https://classhub2.vercel.app
 
