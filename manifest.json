@@ -1,11 +1,12 @@
 {
-  "name": "ClassHub GCTU BWAD",
+  "name": "ClassHub — GCTU BWAD Study Hub",
   "short_name": "ClassHub",
-  "description": "WhatsApp for chat. ClassHub for finding.",
+  "description": "Course materials, past questions, room-aware timetables, announcements, and an AI study tutor for GCTU BWAD learners.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0f0f14",
-  "theme_color": "#4f46e5",
+  "background_color": "#f6f4ef",
+  "theme_color": "#0f766e",
   "icons": [
     { "src": "./icons/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icons/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

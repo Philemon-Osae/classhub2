@@ -3,93 +3,202 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ClassHub - GCTU BWAD</title>
-  <meta name="description" content="ClassHub GCTU BWAD - Find course materials, announcements, past questions and your timetable.">
-  <meta name="theme-color" content="#4f46e5">
+  <title>ClassHub — GCTU BWAD Student Resource & Study Hub</title>
+  <meta name="description" content="Find course materials, past examination questions, announcements, room-aware timetables, and an AI study tutor built for GCTU BWAD learners.">
+  <meta name="theme-color" content="#0f766e">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ClassHub">
 
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/icon-192x192.png">
   <link rel="icon" type="image/png" href="./icons/icon-192x192.png">
-  <link rel="stylesheet" href="./style.css?v=15">
-  <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-[#0f0f14] text-white min-h-screen">
 
-  <header class="sticky top-0 z-50 bg-[#0f0f14]/95 backdrop-blur border-b border-gray-800 p-4 flex justify-between items-center">
-    <div>
-      <h1 class="font-bold text-xl">ClassHub <span class="text-gray-500 text-sm">GCTU BWAD</span></h1>
-      <p class="text-[11px] text-gray-500">WhatsApp for chat. ClassHub for finding.</p>
-    </div>
-    <div class="flex gap-2 items-center">
-      <span id="userInfo" class="text-xs text-gray-400"></span>
-      <button id="installBtn" type="button" class="hidden bg-white text-black px-3 py-1 rounded-full text-xs font-bold">Install 📲</button>
-      <button id="logout" type="button" class="hidden text-xs bg-gray-800 px-3 py-1.5 rounded-full">Logout</button>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("classhub-theme");
+        const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="./style.css?v=16">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <button id="brandHome" type="button" class="brand" aria-label="Go to ClassHub Home">
+        <img src="./icons/icon-192x192.png" alt="" class="brand-mark" width="36" height="36">
+        <span class="brand-text">
+          <span class="brand-title">ClassHub <span class="brand-dept">GCTU BWAD</span></span>
+          <span class="brand-sub">WhatsApp for chat. ClassHub for finding.</span>
+        </span>
+      </button>
+
+      <div class="header-actions">
+        <span id="userInfo" class="user-chip hidden"></span>
+        <button id="themeToggle" type="button" class="icon-btn" aria-label="Toggle color theme" title="Toggle light/dark theme"></button>
+        <button id="installBtn" type="button" class="btn btn-sm btn-secondary hidden">Install</button>
+        <button id="logout" type="button" class="btn btn-sm btn-secondary hidden">Sign out</button>
+      </div>
     </div>
   </header>
 
-  <div id="auth" class="hidden"></div>
-
-  <div id="app" class="hidden max-w-5xl mx-auto">
-    <nav id="nav" class="flex gap-1 overflow-x-auto p-3 sticky top-[73px] bg-[#0f0f14] z-40"></nav>
-    <main class="p-4 pb-20">
-      <input id="search" type="search" placeholder="Search materials..." class="in">
-      <div id="content"></div>
-    </main>
+  <div id="previewBanner" class="preview-banner hidden" role="status">
+    <div class="preview-banner-inner">
+      <span><strong>Preview Mode</strong> — Exploring sample GCTU BWAD materials locally. Your progress &amp; bookmarks save in this browser.</span>
+      <button id="exitPreviewBtn" type="button">Sign in with GCTU index</button>
+    </div>
   </div>
 
+  <div id="auth" class="hidden"></div>
+
+  <div id="app" class="hidden">
+    <div class="app-nav-wrap">
+      <nav id="nav" class="app-nav" aria-label="Primary navigation"></nav>
+    </div>
+
+    <main class="app-shell">
+      <div class="search-row">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <label for="search" class="sr-only">Search materials, courses, or announcements</label>
+          <input id="search" type="search" placeholder="Search slides, past questions, courses, or lecturers..." class="search-input" autocomplete="off">
+          <span id="searchKbd" class="search-kbd">Ctrl K</span>
+          <button id="searchClear" type="button" class="search-clear hidden" aria-label="Clear search">&times;</button>
+        </div>
+      </div>
+
+      <div id="content"></div>
+    </main>
+
+    <footer class="site-footer">
+      <span>ClassHub &mdash; BSc Web Application Development, GCTU (Level 100 Morning)</span>
+      <span>Built for calm, distraction-free studying &middot; Offline-ready PWA</span>
+    </footer>
+  </div>
+
+  <!-- Reader Modal -->
+  <div id="readerModal" class="reader-modal hidden" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+    <div class="reader-header">
+      <div class="reader-title-wrap">
+        <h2 id="readerTitle" class="reader-title"></h2>
+        <p id="readerMeta" class="reader-meta"></p>
+      </div>
+      <button id="readerCloseBtn" type="button" class="btn btn-sm btn-secondary">Close (Esc)</button>
+    </div>
+    <div id="readerToolbar" class="reader-toolbar"></div>
+    <div id="readerBody" class="reader-body"></div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="appConfirm" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-dialog">
+      <h3 id="confirmTitle">Confirm action</h3>
+      <p id="confirmText">This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button id="confirmCancel" type="button" class="btn btn-sm btn-secondary">Cancel</button>
+        <button id="confirmOk" type="button" class="btn btn-sm btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notice Modal -->
+  <div id="appAlert" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="alertTitle">
+    <div class="modal-dialog">
+      <h3 id="alertTitle">Notice</h3>
+      <p id="alertText"></p>
+      <div class="modal-actions">
+        <button id="alertOk" type="button" class="btn btn-sm">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal -->
+  <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="modal-dialog">
+      <h3 id="installTitle">Install ClassHub</h3>
+      <p id="installText"></p>
+      <div class="modal-actions">
+        <button id="installClose" type="button" class="btn btn-sm">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
   <script>
-  (() => {
-    const installBtn = document.getElementById("installBtn");
-    let deferredPrompt = null;
-    const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    (() => {
+      const installBtn = document.getElementById("installBtn");
+      const installModal = document.getElementById("installModal");
+      const installTitle = document.getElementById("installTitle");
+      const installText = document.getElementById("installText");
+      const installClose = document.getElementById("installClose");
 
-    if (isInstalled()) installBtn?.classList.add("hidden");
+      let deferredPrompt = null;
+      const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", async () => {
-        try { await navigator.serviceWorker.register("./sw.js?v=15"); } catch(e){}
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", async () => {
+          try {
+            await navigator.serviceWorker.register("./sw.js?v=16");
+          } catch (e) {
+            console.warn("Service worker registration skipped:", e);
+          }
+        });
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isInstalled()) installBtn?.classList.remove("hidden");
       });
-    }
 
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (!isInstalled()) installBtn?.classList.remove("hidden");
-    });
+      if (isIos && !isInstalled()) {
+        installBtn?.classList.remove("hidden");
+      }
 
-    if (isIos && !isInstalled()) {
-      installBtn?.classList.remove("hidden");
-    }
+      installBtn?.addEventListener("click", async () => {
+        if (deferredPrompt) {
+          await deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          installBtn.classList.add("hidden");
+          return;
+        }
+        installTitle.textContent = isIos ? "Install on iPhone or iPad" : "Install ClassHub App";
+        installText.textContent = isIos
+          ? "1. Tap the Share button at the bottom of Safari.\n2. Scroll down and select 'Add to Home Screen'.\n3. Tap 'Add' to launch ClassHub offline like a native app."
+          : "1. Open ClassHub in Chrome or Edge.\n2. Open the browser menu (three dots).\n3. Choose 'Install app' or 'Add to Home screen'.";
+        installModal.classList.remove("hidden");
+      });
 
-    installBtn?.addEventListener("click", async () => {
-      if (deferredPrompt) {
-        await deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
+      installClose?.addEventListener("click", () => installModal.classList.add("hidden"));
+      installModal?.addEventListener("click", (e) => {
+        if (e.target === installModal) installModal.classList.add("hidden");
+      });
+
+      window.addEventListener("appinstalled", () => {
         deferredPrompt = null;
-        installBtn.classList.add("hidden");
-        return;
-      }
-      const d = document.createElement('div');
-      d.className = 'fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
-      if (isIos) {
-        d.innerHTML = `<div class="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 max-w-sm w-full"><h3 class="font-bold text-white mb-2">Install on iPhone</h3><p class="text-sm text-gray-400 mb-4">1. Tap Share <span style="font-size:18px">⎙</span> at bottom<br>2. Scroll -> <b>Add to Home Screen</b> ➕<br>3. Tap <b>Add</b></p><button onclick="this.closest('.fixed').remove()" class="w-full bg-white text-black py-2 rounded-full text-sm font-bold">OK</button></div>`;
-      } else {
-        d.innerHTML = `<div class="bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 max-w-sm w-full"><h3 class="font-bold text-white mb-2">Install ClassHub</h3><p class="text-sm text-gray-400 mb-4">1. Open in Chrome<br>2. Tap ⋮ menu<br>3. Choose <b>Install app</b> or <b>Add to Home screen</b></p><button onclick="this.closest('.fixed').remove()" class="w-full bg-white text-black py-2 rounded-full text-sm font-bold">OK</button></div>`;
-      }
-      document.body.appendChild(d);
-    });
-
-    window.addEventListener("appinstalled", () => {
-      deferredPrompt = null;
-      installBtn?.classList.add("hidden");
-    });
-  })();
+        installBtn?.classList.add("hidden");
+      });
+    })();
   </script>
 
-  <script type="module" src="./app.js?v=15"></script>
+  <script src="./ai-study.js?v=16"></script>
+  <script type="module" src="./app.js?v=16"></script>
 </body>
 </html>

@@ -4,14 +4,14 @@
   "description": "",
   "main": "ai-study.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check": "node --check api/study-assistant.js && node --check config.js && node --check preview-data.js && node --check app.js && node --check ai-study.js && node --check sw.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Philemon-Osae/classhub2.git"
   },
-  "keywords": [],
-  "type": "commonjs",
+  "keywords": ["gctu", "classhub", "education", "pwa", "supabase"],
+  "type": "module",
   "bugs": {
     "url": "https://github.com/Philemon-Osae/classhub2/issues"
   },
