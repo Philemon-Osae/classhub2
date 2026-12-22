@@ -521,11 +521,173 @@ setInterval(() => {
 // Reader Modal
 // ==========================================================================
 
+const PDFJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
+let pdfjsModulePromise;
+let readerPdfGeneration = 0;
+let readerPdfLoadingTask = null;
+let readerPdfDocument = null;
+let readerPdfRenderTask = null;
+let readerPdfRenderGeneration = 0;
+let readerPdfPage = 1;
+let readerPdfScale = 1;
+
+function getReaderFileType(url, mat) {
+  let urlPath = "";
+  try {
+    urlPath = new URL(url).pathname.toLowerCase();
+  } catch {
+    return "";
+  }
+  const title = String(mat.title || "").toLowerCase();
+  if (urlPath.endsWith(".pdf") || title.endsWith(".pdf")) return "pdf";
+  if (urlPath.endsWith(".pptx") || title.endsWith(".pptx")) return "pptx";
+  return "";
+}
+
+function getMaterialFilename(url, fallback = "classhub-material") {
+  try {
+    const encodedName = new URL(url).pathname.split("/").pop();
+    const filename = decodeURIComponent(encodedName || "");
+    if (filename) return filename.replace(/[\\/:*?"<>|]/g, "_");
+  } catch {
+    // Fall back to the material title when the URL has no usable filename.
+  }
+  return String(fallback).replace(/[\\/:*?"<>|]/g, "_");
+}
+
+async function downloadMaterial(url, filename, button) {
+  button.disabled = true;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Download failed (${response.status}).`);
+    const file = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = file;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(file), 60_000);
+  } catch (error) {
+    console.error("Material download error:", error);
+    showToast("Could not download this file. Check your connection and try again.", "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function getPdfJs() {
+  if (!pdfjsModulePromise) {
+    pdfjsModulePromise = import(PDFJS_URL).then((pdfjs) => {
+      pdfjs.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+      return pdfjs;
+    }).catch((error) => {
+      pdfjsModulePromise = null;
+      throw error;
+    });
+  }
+  return pdfjsModulePromise;
+}
+
+function showPdfReaderError(message) {
+  const status = $("#readerPdfStatus");
+  if (status) {
+    status.classList.remove("hidden");
+    status.innerHTML = `<span>${esc(message)}</span>`;
+  }
+  $("#readerPdfCanvasWrap")?.classList.add("hidden");
+}
+
+async function renderReaderPdfPage(generation = readerPdfGeneration) {
+  if (generation !== readerPdfGeneration || !readerPdfDocument) return;
+  const renderGeneration = ++readerPdfRenderGeneration;
+  const canvas = $("#readerPdfCanvas");
+  const wrap = $("#readerPdfCanvasWrap");
+  const status = $("#readerPdfStatus");
+  const pageStatus = $("#readerPdfPageStatus");
+  const previous = $("#readerPdfPrev");
+  const next = $("#readerPdfNext");
+  if (!canvas || !wrap || !status || !pageStatus || !previous || !next) return;
+
+  readerPdfRenderTask?.cancel();
+  wrap.classList.add("hidden");
+  status.classList.remove("hidden");
+  status.innerHTML = `<span class="reader-pdf-spinner" aria-hidden="true"></span><span>Loading page ${readerPdfPage}…</span>`;
+  try {
+    const pageNumber = readerPdfPage;
+    const page = await readerPdfDocument.getPage(pageNumber);
+    if (generation !== readerPdfGeneration || renderGeneration !== readerPdfRenderGeneration) return;
+    const baseViewport = page.getViewport({ scale: 1 });
+    const availableWidth = Math.max(280, ($("#readerBody")?.clientWidth || wrap.clientWidth) - 32);
+    const fitScale = Math.min(1.5, availableWidth / baseViewport.width);
+    const viewport = page.getViewport({ scale: fitScale * readerPdfScale });
+    const outputScale = window.devicePixelRatio || 1;
+    const context = canvas.getContext("2d");
+    canvas.width = Math.floor(viewport.width * outputScale);
+    canvas.height = Math.floor(viewport.height * outputScale);
+    canvas.style.width = `${viewport.width}px`;
+    readerPdfRenderTask = page.render({
+      canvasContext: context,
+      viewport,
+      transform: outputScale === 1 ? null : [outputScale, 0, 0, outputScale, 0, 0]
+    });
+    await readerPdfRenderTask.promise;
+    if (generation !== readerPdfGeneration || renderGeneration !== readerPdfRenderGeneration) return;
+    status.classList.add("hidden");
+    wrap.classList.remove("hidden");
+    pageStatus.textContent = `Page ${pageNumber} of ${readerPdfDocument.numPages}`;
+    previous.disabled = pageNumber <= 1;
+    next.disabled = pageNumber >= readerPdfDocument.numPages;
+  } catch (error) {
+    if (error?.name === "RenderingCancelledException" || generation !== readerPdfGeneration || renderGeneration !== readerPdfRenderGeneration) return;
+    console.error("PDF rendering error:", error);
+    showPdfReaderError("This PDF could not be displayed. Check the file URL and access permissions, then try again.");
+  }
+}
+
+async function loadReaderPdf(url) {
+  const generation = ++readerPdfGeneration;
+  const status = $("#readerPdfStatus");
+  const wrap = $("#readerPdfCanvasWrap");
+  try {
+    const pdfjs = await getPdfJs();
+    if (generation !== readerPdfGeneration) return;
+    readerPdfLoadingTask = pdfjs.getDocument({ url });
+    readerPdfDocument = await readerPdfLoadingTask.promise;
+    if (generation !== readerPdfGeneration) return;
+    readerPdfPage = 1;
+    await renderReaderPdfPage(generation);
+  } catch (error) {
+    if (generation !== readerPdfGeneration) return;
+    console.error("PDF loading error:", error);
+    if (status) status.classList.remove("hidden");
+    wrap?.classList.add("hidden");
+    showPdfReaderError("This PDF could not be loaded. Check the file URL and access permissions, then try again.");
+  }
+}
+
+function clearReaderPdf() {
+  readerPdfGeneration += 1;
+  readerPdfRenderGeneration += 1;
+  readerPdfRenderTask?.cancel();
+  readerPdfRenderTask = null;
+  if (readerPdfLoadingTask) {
+    readerPdfLoadingTask.destroy().catch((error) => console.warn("PDF cleanup error:", error));
+  }
+  readerPdfLoadingTask = null;
+  readerPdfDocument = null;
+  readerPdfPage = 1;
+  readerPdfScale = 1;
+}
+
 function openReaderForMaterial(mat) {
+  clearReaderPdf();
   const modal = $("#readerModal");
   const body = $("#readerBody");
   const toolbar = $("#readerToolbar");
   const url = safeUrl(mat.url);
+  const fileType = url ? getReaderFileType(url, mat) : "";
   const idStr = String(mat.id);
   const isSaved = savedIds.has(idStr);
   const isDone = studiedIds.has(idStr);
@@ -534,6 +696,15 @@ function openReaderForMaterial(mat) {
   $("#readerMeta").textContent = `${mat.course} · Week ${mat.week} · ${mat.type}`;
 
   toolbar.innerHTML = `
+    ${fileType === "pdf" ? `
+      <div class="reader-pdf-controls" aria-label="PDF page controls">
+        <button id="readerPdfPrev" type="button" class="btn btn-sm btn-secondary" data-action="reader-pdf-prev" aria-label="Previous page" disabled>Prev</button>
+        <span id="readerPdfPageStatus" class="reader-pdf-page-status" aria-live="polite">Loading pages…</span>
+        <button id="readerPdfNext" type="button" class="btn btn-sm btn-secondary" data-action="reader-pdf-next" aria-label="Next page" disabled>Next</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-action="reader-zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-action="reader-zoom-in" aria-label="Zoom in">+</button>
+      </div>
+    ` : ""}
     <button type="button" class="btn btn-sm ${isDone ? "btn-secondary" : ""}" data-action="toggle-studied" data-id="${esc(idStr)}" data-in-reader="1">
       ${isDone ? "Marked studied" : "Mark as studied"}
     </button>
@@ -541,23 +712,56 @@ function openReaderForMaterial(mat) {
       ${isSaved ? "Saved" : "Save for later"}
     </button>
     ${url ? `
-      <a href="${esc(url)}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">Open in new tab</a>
-      <a href="${esc(url)}" download class="btn btn-sm btn-secondary">Download</a>
+      <button type="button" class="btn btn-sm btn-secondary" data-action="download-material" data-url="${esc(url)}" data-filename="${esc(getMaterialFilename(url, mat.title))}">Download</button>
       <a href="${esc(wa(`Check this on ClassHub: ${mat.course} - ${mat.title}\n${url}`))}" target="_blank" rel="noopener" class="btn btn-sm btn-wa">Share on WhatsApp</a>
     ` : ""}
     <button type="button" class="btn btn-sm btn-ghost" data-action="ask-ai-about" data-course="${esc(mat.course)}" data-title="${esc(mat.title)}">Ask AI about this</button>
   `;
 
   if (url) {
-    let viewUrl = url;
-    if (url.includes("drive.google.com")) {
-      viewUrl = url.replace("/view", "/preview").replace("/edit", "/preview").split("?")[0];
+    if (fileType === "pdf") {
+      body.innerHTML = `
+        <div id="readerPdfStatus" class="reader-pdf-status" role="status" aria-live="polite">
+          <span class="reader-pdf-spinner" aria-hidden="true"></span>
+          <span>Loading PDF…</span>
+        </div>
+        <div id="readerPdfCanvasWrap" class="reader-pdf-canvas-wrap hidden">
+          <canvas id="readerPdfCanvas" aria-label="${esc(mat.title)} page"></canvas>
+        </div>
+      `;
+      loadReaderPdf(url);
+      let touchStartX = null;
+      body.ontouchstart = (event) => {
+        touchStartX = event.changedTouches[0]?.clientX ?? null;
+      };
+      body.ontouchend = (event) => {
+        if (touchStartX === null || !readerPdfDocument) return;
+        const distance = event.changedTouches[0]?.clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(distance) < 50) return;
+        readerPdfPage = Math.max(1, Math.min(readerPdfDocument.numPages, readerPdfPage + (distance < 0 ? 1 : -1)));
+        renderReaderPdfPage();
+      };
+    } else if (fileType === "pptx") {
+      body.ontouchstart = null;
+      body.ontouchend = null;
+      const viewerUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+      body.innerHTML = `<iframe src="${esc(viewerUrl)}" class="reader-iframe" title="${esc(mat.title)}" loading="eager"></iframe>`;
+    } else {
+      body.ontouchstart = null;
+      body.ontouchend = null;
+      body.innerHTML = `
+        <div class="reader-pdf-status" role="status">
+          <span>This file type cannot be previewed in the reader. Use Download to save the file.</span>
+        </div>
+      `;
     }
-    body.innerHTML = `<iframe src="${esc(viewUrl)}" class="reader-iframe" title="${esc(mat.title)}" allow="autoplay"></iframe>`;
     if (!isPreview && mat.id) {
       sb.from("views").insert({ material_id: mat.id }).then(() => {}, () => {});
     }
   } else {
+    body.ontouchstart = null;
+    body.ontouchend = null;
     body.innerHTML = `
       <div class="reader-sample">
         <span class="tag tag-accent">${esc(mat.course)} &middot; Week ${esc(mat.week)} &middot; ${esc(mat.type)}</span>
@@ -575,8 +779,12 @@ function openReaderForMaterial(mat) {
 }
 
 function closeReader() {
+  clearReaderPdf();
   $("#readerModal").classList.add("hidden");
   $("#readerBody").innerHTML = "";
+  $("#readerBody").ontouchstart = null;
+  $("#readerBody").ontouchend = null;
+  $("#readerToolbar").innerHTML = "";
   document.body.style.overflow = "";
 }
 
@@ -620,7 +828,7 @@ function renderMaterialRow(m) {
         <button type="button" class="icon-btn ${isSaved ? "active" : ""}" data-action="toggle-save" data-id="${esc(idStr)}" title="${isSaved ? "Remove bookmark" : "Save for later"}" aria-label="${isSaved ? "Remove bookmark" : "Save for later"}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
         </button>
-        ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="icon-btn" title="Download file" aria-label="Download file"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></a>` : ""}
+        ${url ? `<button type="button" class="icon-btn" data-action="download-material" data-url="${esc(url)}" data-filename="${esc(getMaterialFilename(url, m.title))}" title="Download file" aria-label="Download file"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>` : ""}
         <a href="${esc(wa(`New on ClassHub: ${m.course} Week ${m.week} - ${m.title}\n${location.origin}`))}" target="_blank" rel="noopener" class="btn btn-sm btn-ghost" style="color:var(--whatsapp)">Share</a>
         ${isRep() ? `<button type="button" class="btn btn-sm btn-ghost" style="color:var(--danger)" data-action="delete-item" data-table="materials" data-id="${esc(idStr)}">Delete</button>` : ""}
       </div>
@@ -1523,6 +1731,20 @@ document.addEventListener("click", (e) => {
   } else if (action === "open-reader") {
     const mat = mats.find((x) => String(x.id) === target.dataset.id);
     if (mat) openReaderForMaterial(mat);
+  } else if (action === "download-material") {
+    const url = safeUrl(target.dataset.url);
+    if (url) downloadMaterial(url, target.dataset.filename || "classhub-material", target);
+  } else if (action === "reader-pdf-prev" || action === "reader-pdf-next") {
+    if (!readerPdfDocument) return;
+    readerPdfPage = Math.max(1, Math.min(
+      readerPdfDocument.numPages,
+      readerPdfPage + (action === "reader-pdf-next" ? 1 : -1)
+    ));
+    renderReaderPdfPage();
+  } else if (action === "reader-zoom-in" || action === "reader-zoom-out") {
+    if (!readerPdfDocument) return;
+    readerPdfScale = Math.max(0.5, Math.min(2.5, readerPdfScale + (action === "reader-zoom-in" ? 0.2 : -0.2)));
+    renderReaderPdfPage();
   } else if (action === "toggle-save") {
     const id = target.dataset.id;
     if (savedIds.has(id)) {
@@ -1534,8 +1756,7 @@ document.addEventListener("click", (e) => {
     }
     writeJsonSet(STORAGE.saved, savedIds);
     if (target.dataset.inReader) {
-      const mat = mats.find((x) => String(x.id) === id);
-      if (mat) openReaderForMaterial(mat);
+      target.textContent = savedIds.has(id) ? "Saved" : "Save for later";
     } else {
       render();
     }
@@ -1550,8 +1771,8 @@ document.addEventListener("click", (e) => {
     }
     writeJsonSet(STORAGE.studied, studiedIds);
     if (target.dataset.inReader) {
-      const mat = mats.find((x) => String(x.id) === id);
-      if (mat) openReaderForMaterial(mat);
+      target.textContent = studiedIds.has(id) ? "Marked studied" : "Mark as studied";
+      target.classList.toggle("btn-secondary", studiedIds.has(id));
     } else {
       render();
     }

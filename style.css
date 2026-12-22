@@ -1806,11 +1806,66 @@ textarea.in {
   gap: 0.45rem;
 }
 
+.reader-pdf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: 0.35rem;
+}
+
+.reader-pdf-page-status {
+  min-width: 6.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
 .reader-body {
   flex: 1;
   overflow: auto;
   display: flex;
   flex-direction: column;
+}
+
+.reader-pdf-status {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 2rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.reader-pdf-spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: reader-pdf-spin 0.75s linear infinite;
+}
+
+@keyframes reader-pdf-spin {
+  to { transform: rotate(360deg); }
+}
+
+.reader-pdf-canvas-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+  touch-action: pan-y;
+}
+
+.reader-pdf-canvas-wrap canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
 }
 
 .reader-iframe {
