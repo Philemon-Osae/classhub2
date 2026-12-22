@@ -539,9 +539,11 @@ function getReaderFileType(url, mat) {
     return "";
   }
   const title = String(mat.title || "").toLowerCase();
-  if (urlPath.endsWith(".pdf") || title.endsWith(".pdf")) return "pdf";
-  if (urlPath.endsWith(".pptx") || title.endsWith(".pptx")) return "pptx";
-  return "";
+  const extension = [urlPath, title]
+    .map((value) => value.match(/\.(pdf|pptx?|docx?|xlsx?|csv)$/)?.[1])
+    .find(Boolean);
+  if (extension === "pdf") return "pdf";
+  return extension ? "google-docs" : "";
 }
 
 function getMaterialFilename(url, fallback = "classhub-material") {
@@ -742,7 +744,7 @@ function openReaderForMaterial(mat) {
         readerPdfPage = Math.max(1, Math.min(readerPdfDocument.numPages, readerPdfPage + (distance < 0 ? 1 : -1)));
         renderReaderPdfPage();
       };
-    } else if (fileType === "pptx") {
+    } else if (fileType === "google-docs") {
       body.ontouchstart = null;
       body.ontouchend = null;
       const viewerUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
