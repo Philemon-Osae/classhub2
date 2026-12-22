@@ -88,3 +88,4 @@ BSc Web Application Development Student, Ghana Communication Technology Universi
 ---
 
 *ClassHub — WhatsApp for chat. ClassHub for finding.*
+   <!-- redeploy as owner -->
