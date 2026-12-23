@@ -1961,6 +1961,16 @@ textarea.in {
   flex-wrap: wrap;
 }
 
+.footer-creator {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.footer-creator a {
+  color: inherit;
+}
+
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
