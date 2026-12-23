@@ -37,7 +37,7 @@ ClassHub brings course materials, past examination questions, pinned announcemen
 - **Frontend**: HTML5, Vanilla CSS (custom design tokens, light/dark themes), ES Modules JavaScript
 - **Icons & Visuals**: Generated PWA PNG icons (`icons/`) and optimized hero artwork (`assets/`)
 - **Backend & Auth**: Supabase Auth, PostgreSQL with Row Level Security (RLS), Supabase Storage
-- **AI Serverless Endpoint**: Vercel Node.js function (`api/study-assistant.js`) using the `openai` SDK (configured for Oxion AI) with Supabase JWT verification
+- **AI Serverless Endpoint**: Vercel Node.js function (`api/study-assistant.js`) using the Google GenAI SDK with Supabase JWT verification
 - **PWA**: Web App Manifest (`manifest.json`) + Service Worker (`sw.js`)
 
 ## Local Development & Verification
@@ -62,10 +62,8 @@ Configure these in your deployment environment (never commit secrets or expose s
 
 | Variable | Required | Purpose |
 | :--- | :--- | :--- |
-| `OPENAI_API_KEY` | Yes | API key for the Oxion AI / OpenAI-compatible provider |
+| `GEMINI_API_KEY` | Yes | Google AI Studio API key for Gemini |
 | `SUPABASE_ANON_KEY` | Yes | Supabase anon/publishable key used to verify student JWT tokens |
-| `OPENAI_BASE_URL` | Optional | Defaults to `https://www.oxionai.com/v1` |
-| `OPENAI_MODEL` | Optional | Defaults to `gemma-2-2b` |
 | `SUPABASE_URL` | Optional | Defaults to the project Supabase URL |
 
 ## Live Application
