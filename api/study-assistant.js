@@ -18,6 +18,12 @@ function parseBody(body) {
   return typeof body === "object" ? body : {};
 }
 
+function isGeminiModelNotFound(error) {
+  return error?.status === 404
+    || error?.code === "NOT_FOUND"
+    || /not[_\s-]?found|model.{0,40}not available/i.test(error?.message || "");
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
@@ -143,24 +149,32 @@ Keep the response organized and easy for a student to read.
       `Lecture notes:\n${cleanNotes || "No lecture notes supplied."}`;
 
     let response;
-    try {
-      const model = genAI.getGenerativeModel({
-        model: "gemini-1.5-flash",
-        systemInstruction,
-      });
-      response = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 1200 },
-      });
-    } catch (error) {
-      console.warn("Gemini 1.5 Flash request failed; trying Gemini 2.0 Flash.", error.message);
-      const fallbackModel = genAI.getGenerativeModel({
-        model: "gemini-2.0-flash",
-        systemInstruction,
-      });
-      response = await fallbackModel.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 1200 },
+    const models = [
+      "gemini-2.0-flash",
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-2.0-flash-lite",
+    ];
+    for (const modelName of models) {
+      try {
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          systemInstruction,
+        });
+        response = await model.generateContent({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 1200 },
+        });
+        break;
+      } catch (error) {
+        if (!isGeminiModelNotFound(error)) throw error;
+        console.warn(`Gemini model ${modelName} was not found; trying the next model.`);
+      }
+    }
+
+    if (!response) {
+      return res.status(503).json({
+        error: "AI is temporarily unavailable, please try again",
       });
     }
 
@@ -194,9 +208,9 @@ Keep the response organized and easy for a student to read.
       });
     }
 
-    if (error.status === 404) {
-      return res.status(502).json({
-        error: "The selected Gemini model was not found.",
+    if (isGeminiModelNotFound(error)) {
+      return res.status(503).json({
+        error: "AI is temporarily unavailable, please try again",
       });
     }
 
