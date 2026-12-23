@@ -946,7 +946,7 @@ function renderHomeView() {
   const periodInfo = getCurrentPeriodInfo();
   const todayKey = DAYS[new Date().getDay()];
   const displayDay = TIMETABLE[todayKey]?.length ? todayKey : Object.keys(TIMETABLE).find((d) => TIMETABLE[d].length) || "TUE";
-  const todayClasses = TIMETABLE[displayDay] || [];
+  const todayClasses = periodInfo.isBreak ? [] : TIMETABLE[displayDay] || [];
 
   const upcomingDeadlines = mats
     .filter((m) => m.deadline && new Date(m.deadline).getTime() > Date.now())
@@ -970,7 +970,9 @@ function renderHomeView() {
           <div class="progress-strip">
             <div class="progress-label">
               <span>Semester progress</span>
-              <span class="mono">Week ${periodInfo.week} of 10 (${periodInfo.progressPct}%)</span>
+              <span class="mono">${periodInfo.isBreak
+                ? `Break after Week ${periodInfo.week} · ${periodInfo.progressPct}%`
+                : `Week ${periodInfo.week} of 10 (${periodInfo.progressPct}%)`}</span>
             </div>
             <div class="progress-track">
               <div class="progress-fill" style="width:${periodInfo.progressPct}%"></div>
@@ -979,8 +981,12 @@ function renderHomeView() {
         </div>
 
         <aside class="next-class-panel">
-          <div class="next-class-kicker">${displayDay === todayKey ? `Today (${displayDay})` : `Next teaching day (${displayDay})`} &middot; Wk ${periodInfo.week} rooms</div>
-          ${todayClasses.map((slot) => {
+          <div class="next-class-kicker">${periodInfo.isBreak
+            ? `No classes today - ${esc(periodInfo.breakLabel)}`
+            : `${displayDay === todayKey ? `Today (${displayDay})` : `Next teaching day (${displayDay})`} &middot; Wk ${periodInfo.week} rooms`}</div>
+          ${periodInfo.isBreak
+            ? `<div class="next-class-item"><span>${esc(periodInfo.resumeMessage)}</span></div>`
+            : todayClasses.map((slot) => {
             const code = slot[2];
             const course = COURSE_MAP[code];
             const rm = getRoomForWeek(code, periodInfo.week);
@@ -1075,7 +1081,8 @@ function renderCourseCard(c) {
   const courseMats = mats.filter((m) => m.course === c.code);
   const doneCount = courseMats.filter((m) => studiedIds.has(String(m.id))).length;
   const pct = courseMats.length ? Math.round((doneCount / courseMats.length) * 100) : 0;
-  const rm = getRoomForWeek(c.code, getCurrentPeriodInfo().week);
+  const periodInfo = getCurrentPeriodInfo();
+  const rm = getRoomForWeek(c.code, periodInfo.week);
 
   return `
     <button type="button" class="course-card" data-action="open-course" data-code="${esc(c.code)}">
@@ -1090,7 +1097,7 @@ function renderCourseCard(c) {
       <p class="course-summary">${esc(c.summary)}</p>
       <div class="course-meta">
         <span>${esc(c.lecturer)}</span>
-        <span>${esc(c.day)} &middot; Room ${esc(rm.room)}${rm.isAlt ? " (alt week)" : ""}</span>
+        <span>${periodInfo.isBreak ? esc(periodInfo.breakLabel) : `${esc(c.day)} &middot; Room ${esc(rm.room)}${rm.isAlt ? " (alt week)" : ""}`}</span>
       </div>
       ${courseMats.length ? `
         <div class="progress-track" style="height:5px">
@@ -1116,7 +1123,8 @@ function renderCoursesView() {
       grouped.get(wk).push(m);
     });
     const sortedWeeks = [...grouped.keys()].sort((a, b) => b - a);
-    const rm = getRoomForWeek(c.code, getCurrentPeriodInfo().week);
+    const periodInfo = getCurrentPeriodInfo();
+    const rm = getRoomForWeek(c.code, periodInfo.week);
 
     return `
       <div class="view-enter">
@@ -1130,7 +1138,9 @@ function renderCoursesView() {
               <div class="mat-badges">
                 <span class="tag tag-code" style="border-left:3px solid ${esc(c.accent)};padding-left:0.45rem">${esc(c.code)}</span>
                 <span class="tag">${esc(c.category)}</span>
-                <span class="tt-room ${rm.isAlt ? "is-alt" : ""}">Wk ${getCurrentPeriodInfo().week}: Room ${esc(rm.room)}</span>
+                ${periodInfo.isBreak
+                  ? `<span class="tag">${esc(periodInfo.breakLabel)}</span>`
+                  : `<span class="tt-room ${rm.isAlt ? "is-alt" : ""}">Wk ${periodInfo.week}: Room ${esc(rm.room)}</span>`}
               </div>
               <h1 class="page-title" style="margin-top:0.35rem">${esc(c.name)}</h1>
               <p class="page-desc">${esc(c.lecturer)} &middot; ${esc(c.day)} &middot; ${esc(c.detail)}</p>
@@ -1215,7 +1225,8 @@ function renderPastQuestionsView() {
 
 function renderTimetableView() {
   const todayKey = DAYS[new Date().getDay()];
-  const currentWk = getCurrentPeriodInfo().week;
+  const periodInfo = getCurrentPeriodInfo();
+  const currentWk = periodInfo.week;
   const days = ["MON", "TUE", "WED", "THU", "FRI"];
 
   return `
@@ -1223,50 +1234,58 @@ function renderTimetableView() {
       <div class="page-head">
         <div>
           <h1 class="page-title">Timetable</h1>
-          <p class="page-desc">BWAD Level 100 Morning. Select a week below to see automatic room switches.</p>
+          <p class="page-desc">${periodInfo.isBreak
+            ? `${esc(periodInfo.breakLabel)} · ${esc(periodInfo.resumeMessage)}`
+            : "BWAD Level 100 Morning. Select a week below to see automatic room switches."}</p>
         </div>
-        <span class="tag tag-accent mono">Viewing Week ${ttWeek}${ttWeek === currentWk ? " (Current)" : ""}</span>
+        <span class="tag tag-accent mono">${periodInfo.isBreak
+          ? esc(periodInfo.breakLabel)
+          : `Viewing Week ${ttWeek}${ttWeek === currentWk ? " (Current)" : ""}`}</span>
       </div>
 
-      <div class="week-bar" role="group" aria-label="Select academic week">
-        ${Array.from({ length: 10 }, (_, idx) => {
-          const wk = idx + 1;
-          return `<button type="button" class="chip ${ttWeek === wk ? "on" : ""}" data-action="set-tt-week" data-week="${wk}">Wk ${wk}${wk === currentWk ? "*" : ""}</button>`;
-        }).join("")}
-      </div>
+      ${periodInfo.isBreak
+        ? `<div class="card" style="margin-top:1rem"><strong>No classes today - ${esc(periodInfo.breakLabel)}</strong><p style="margin:0.5rem 0 0;color:var(--ink-muted)">${esc(periodInfo.resumeMessage)}</p></div>`
+        : `
+          <div class="week-bar" role="group" aria-label="Select academic week">
+            ${Array.from({ length: 10 }, (_, idx) => {
+              const wk = idx + 1;
+              return `<button type="button" class="chip ${ttWeek === wk ? "on" : ""}" data-action="set-tt-week" data-week="${wk}">Wk ${wk}${wk === currentWk ? "*" : ""}</button>`;
+            }).join("")}
+          </div>
 
-      <div class="tt-grid">
-        ${days.map((d) => {
-          const slots = TIMETABLE[d] || [];
-          const isToday = d === todayKey;
-          return `
-            <section class="tt-day ${isToday ? "is-today" : ""}">
-              <div class="tt-day-head">
-                <span class="tt-day-name">${d}</span>
-                ${isToday ? `<span class="tag tag-accent">Today</span>` : `<span class="tag">${slots.length ? `${slots.length} class${slots.length > 1 ? "es" : ""}` : "Free"}</span>`}
-              </div>
-              ${slots.length ? slots.map((slot) => {
-                const code = slot[2];
-                const course = COURSE_MAP[code];
-                const rm = getRoomForWeek(code, ttWeek);
-                return `
-                  <article class="tt-slot">
-                    <div class="tt-slot-time">${esc(slot[0])}</div>
-                    <div class="tt-slot-code">${esc(code)}</div>
-                    <div class="tt-slot-name">${esc(course?.name || slot[1])}</div>
-                    <span class="tt-room ${rm.isAlt ? "is-alt" : ""}">Room ${esc(rm.room)}${rm.isAlt ? " (alt)" : ""}</span>
-                  </article>
-                `;
-              }).join("") : `<div class="tt-free">No scheduled classes.<br>Great day for self-study or revision.</div>`}
-            </section>
-          `;
-        }).join("")}
-      </div>
+          <div class="tt-grid">
+            ${days.map((d) => {
+              const slots = TIMETABLE[d] || [];
+              const isToday = d === todayKey;
+              return `
+                <section class="tt-day ${isToday ? "is-today" : ""}">
+                  <div class="tt-day-head">
+                    <span class="tt-day-name">${d}</span>
+                    ${isToday ? `<span class="tag tag-accent">Today</span>` : `<span class="tag">${slots.length ? `${slots.length} class${slots.length > 1 ? "es" : ""}` : "Free"}</span>`}
+                  </div>
+                  ${slots.length ? slots.map((slot) => {
+                    const code = slot[2];
+                    const course = COURSE_MAP[code];
+                    const rm = getRoomForWeek(code, ttWeek);
+                    return `
+                      <article class="tt-slot">
+                        <div class="tt-slot-time">${esc(slot[0])}</div>
+                        <div class="tt-slot-code">${esc(code)}</div>
+                        <div class="tt-slot-name">${esc(course?.name || slot[1])}</div>
+                        <span class="tt-room ${rm.isAlt ? "is-alt" : ""}">Room ${esc(rm.room)}${rm.isAlt ? " (alt)" : ""}</span>
+                      </article>
+                    `;
+                  }).join("") : `<div class="tt-free">No scheduled classes.<br>Great day for self-study or revision.</div>`}
+                </section>
+              `;
+            }).join("")}
+          </div>
 
-      <div class="card" style="margin-top:1rem;font-size:0.8rem;color:var(--ink-soft)">
-        <strong>Room rotation guide:</strong> Amber badges mark alternate-week rooms.
-        ${COURSES.filter((c) => c.altRoom).map((c) => `<span style="display:inline-block;margin-left:0.65rem"><strong class="mono">${esc(c.code)}</strong>: ${esc(c.detail)}</span>`).join("")}
-      </div>
+          <div class="card" style="margin-top:1rem;font-size:0.8rem;color:var(--ink-soft)">
+            <strong>Room rotation guide:</strong> Amber badges mark alternate-week rooms.
+            ${COURSES.filter((c) => c.altRoom).map((c) => `<span style="display:inline-block;margin-left:0.65rem"><strong class="mono">${esc(c.code)}</strong>: ${esc(c.detail)}</span>`).join("")}
+          </div>
+        `}
     </div>
   `;
 }

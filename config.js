@@ -130,11 +130,11 @@ export const PERIODS = [
   ["Week 3 (2-6 Nov)", "2026-11-02", 3],
   ["Week 4 (9-13 Nov)", "2026-11-09", 4],
   ["Mid-semester exams", "2026-11-16", 4],
-  ["Week 5 (23-27 Nov)", "2026-11-23", 5],
+  ["Mid-Semester Break (23-27 Nov)", "2026-11-23", 5],
   ["Week 6 (30 Nov-4 Dec)", "2026-11-30", 6],
   ["Week 7 (7-11 Dec)", "2026-12-07", 7],
   ["Week 8 (14-18 Dec)", "2026-12-14", 8],
-  ["Christmas break", "2026-12-21", 8],
+  ["Christmas Break", "2026-12-21", 8],
   ["Week 9 (4-8 Jan)", "2027-01-04", 9],
   ["Week 10 (11-15 Jan)", "2027-01-11", 10],
   ["Semester ended", "2027-01-16", 10]
@@ -155,7 +155,7 @@ export function getRoomForWeek(courseCode, weekNumber) {
 }
 
 export function getCurrentPeriodInfo(refDate = new Date()) {
-  const today = refDate.toLocaleDateString("en-CA");
+  const today = `${refDate.getFullYear()}-${String(refDate.getMonth() + 1).padStart(2, "0")}-${String(refDate.getDate()).padStart(2, "0")}`;
   let current = { label: "Before Week 1", start: PERIODS[0][1], week: 1, index: -1, nextLabel: PERIODS[0][0], nextStart: PERIODS[0][1] };
 
   for (let i = 0; i < PERIODS.length; i++) {
@@ -177,10 +177,17 @@ export function getCurrentPeriodInfo(refDate = new Date()) {
     ? Math.max(0, Math.ceil((new Date(current.nextStart + "T00:00:00") - refDate) / 864e5))
     : 0;
 
+  const isBreak = /break|exam/i.test(current.label);
+  const isChristmasBreak = /christmas/i.test(current.label);
+
   return {
     ...current,
     progressPct: Math.min(100, Math.max(5, Math.round((current.week / 10) * 100))),
-    isBreak: /break|exam/i.test(current.label),
+    isBreak,
+    breakLabel: current.label,
+    resumeMessage: isChristmasBreak
+      ? "Classes resume Week 9 on 4 Jan"
+      : "Classes resume Week 6 on 30 Nov",
     isEnded: /ended/i.test(current.label),
     daysUntilNext
   };
