@@ -381,6 +381,7 @@ async function submitAuth(e) {
   const btn = $("#go");
   btn.disabled = true;
   btn.textContent = authMode === "login" ? "Signing in..." : "Creating account...";
+  let signupEmail = "";
 
   try {
     if (authMode === "login") {
@@ -401,9 +402,11 @@ async function submitAuth(e) {
     }
 
     const code = $("#fc").value.trim();
+    signupEmail = mail(i);
+    console.info("Supabase signup email:", signupEmail);
     busy = true;
-    const { error } = await sb.auth.signUp({
-      email: mail(i),
+    const { data: signupData, error } = await sb.auth.signUp({
+      email: signupEmail,
       password: p,
       options: { data: { index_number: i, full_name: name, rep_code: code } }
     });
@@ -412,13 +415,50 @@ async function submitAuth(e) {
     if (error) {
       btn.disabled = false;
       btn.textContent = "Create account";
-      return err(
-        /already/i.test(error.message)
-          ? "This index number is already registered. Sign in instead."
-          : code
-            ? "Invalid course rep code."
-            : "Could not create account. Please try again."
-      );
+      console.error("Supabase signup failed:", {
+        email: signupEmail,
+        message: error.message,
+        code: error.code,
+        status: error.status,
+        error
+      });
+      if (/already|duplicate|unique/i.test(`${error.message} ${error.code || ""}`)) {
+        err("This index number already has an account, login instead. ");
+        const loginLink = document.createElement("a");
+        loginLink.href = "#login";
+        loginLink.textContent = "Login";
+        loginLink.addEventListener("click", (event) => {
+          event.preventDefault();
+          authMode = "login";
+          authView();
+        });
+        $("#err").append(loginLink);
+        return;
+      }
+      return err([
+        error.message,
+        error.code && `code: ${error.code}`,
+        error.status && `status: ${error.status}`
+      ].filter(Boolean).join(" · "));
+    }
+
+    if (signupData.user) {
+      const { error: profileError } = await sb.from("profiles").upsert({
+        id: signupData.user.id,
+        index_number: i,
+        full_name: name,
+        role: "student"
+      }, { onConflict: "id", ignoreDuplicates: true });
+      if (profileError) {
+        console.error("Profile creation after signup failed:", {
+          userId: signupData.user.id,
+          email: signupEmail,
+          message: profileError.message,
+          code: profileError.code,
+          status: profileError.status,
+          error: profileError
+        });
+      }
     }
 
     const { data } = await sb.auth.getSession();
@@ -433,7 +473,22 @@ async function submitAuth(e) {
     busy = false;
     btn.disabled = false;
     btn.textContent = authMode === "login" ? "Sign in" : "Create account";
-    err("Connection error. Check your internet and try again.");
+    if (authMode === "register") {
+      console.error("Supabase signup request failed:", {
+        email: signupEmail,
+        message: ex.message,
+        code: ex.code,
+        status: ex.status,
+        error: ex
+      });
+      err([
+        ex.message || "Signup request failed.",
+        ex.code && `code: ${ex.code}`,
+        ex.status && `status: ${ex.status}`
+      ].filter(Boolean).join(" · "));
+    } else {
+      err("Connection error. Check your internet and try again.");
+    }
   }
 }
 
@@ -445,7 +500,7 @@ async function boot(user) {
     await sb.auth.signOut();
     return;
   }
-  me = data;
+  me = { ...data, name: data.name || data.full_name };
   $("#auth").classList.add("hidden");
   $("#app").classList.remove("hidden");
   setHeaderUser();
