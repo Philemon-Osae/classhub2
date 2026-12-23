@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const tasks = {
   ask: "Explain the topic clearly as a patient tutor.",
@@ -28,12 +28,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    const oxionApiKey = process.env.OPENAI_API_KEY;
+    const geminiApiKey = process.env.GEMINI_API_KEY;
     const supabaseUrl = process.env.SUPABASE_URL || "https://tfndjpwviuyqpudwtmjf.supabase.co";
     const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
 
-    if (!oxionApiKey) {
-      console.error("Oxion AI API key is not configured.");
+    if (!geminiApiKey) {
+      console.error("Gemini API key is not configured.");
       return res.status(500).json({ error: "AI service configuration is missing." });
     }
 
@@ -110,20 +110,8 @@ export default async function handler(req, res) {
         : "Generate five revision questions with suggested answers from the supplied lecture notes."
     );
 
-    // Connect to Oxion AI using the OpenAI SDK.
-    const openai = new OpenAI({
-      apiKey: oxionApiKey,
-      baseURL: process.env.OPENAI_BASE_URL || "https://www.oxionai.com/v1",
-    });
-
-    const model = process.env.OPENAI_MODEL || "gemma-2-2b";
-
-    const response = await openai.chat.completions.create({
-      model,
-      messages: [
-        {
-          role: "system",
-          content: `
+    const genAI = new GoogleGenerativeAI(geminiApiKey);
+    const systemInstruction = `
 You are ClassHub AI, a helpful academic tutor for students at the Ghana Communication Technology University (GCTU).
 
 Your purpose is to help students understand their subjects and improve their academic performance.
@@ -148,23 +136,38 @@ For "summarize": Organize the supplied notes using meaningful headings, key poin
 For "quiz": Create five relevant revision questions and provide suggested answers. Use the supplied notes where possible. If the notes are insufficient, explain any use of general subject knowledge.
 
 Keep the response organized and easy for a student to read.
-          `.trim(),
-        },
-        {
-          role: "user",
-          content:
-            (cleanCourse ? `Course context: ${cleanCourse}\n\n` : "") +
-            `Student's question or topic:\n${effectiveQuestion}\n\n` +
-            `Lecture notes:\n${cleanNotes || "No lecture notes supplied."}`,
-        },
-      ],
-      max_tokens: 1200,
-    });
+    `.trim();
+    const prompt =
+      (cleanCourse ? `Course context: ${cleanCourse}\n\n` : "") +
+      `Student's question or topic:\n${effectiveQuestion}\n\n` +
+      `Lecture notes:\n${cleanNotes || "No lecture notes supplied."}`;
 
-    const answer = response.choices?.[0]?.message?.content?.trim();
+    let response;
+    try {
+      const model = genAI.getGenerativeModel({
+        model: "gemini-1.5-flash",
+        systemInstruction,
+      });
+      response = await model.generateContent({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 1200 },
+      });
+    } catch (error) {
+      console.warn("Gemini 1.5 Flash request failed; trying Gemini 2.0 Flash.", error.message);
+      const fallbackModel = genAI.getGenerativeModel({
+        model: "gemini-2.0-flash",
+        systemInstruction,
+      });
+      response = await fallbackModel.generateContent({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 1200 },
+      });
+    }
+
+    const answer = response.response?.text()?.trim();
 
     if (!answer) {
-      console.error("Oxion AI returned an empty response.");
+      console.error("Gemini returned an empty response.");
       return res.status(502).json({
         error: "The AI returned an empty answer. Please try again.",
       });
@@ -181,7 +184,7 @@ Keep the response organized and easy for a student to read.
 
     if (error.status === 401) {
       return res.status(502).json({
-        error: "The AI provider rejected the API credentials. Check your Oxion AI API key.",
+        error: "The AI provider rejected the API credentials. Check your Gemini API key.",
       });
     }
 
@@ -193,7 +196,7 @@ Keep the response organized and easy for a student to read.
 
     if (error.status === 404) {
       return res.status(502).json({
-        error: "The selected AI model was not found. Check the OPENAI_MODEL setting.",
+        error: "The selected Gemini model was not found.",
       });
     }
 
