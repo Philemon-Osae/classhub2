@@ -18,6 +18,38 @@ function parseBody(body) {
   return typeof body === "object" ? body : {};
 }
 
+function getGeminiErrorStatus(error) {
+  const status = Number(error?.status ?? error?.response?.status);
+  if (Number.isInteger(status) && status >= 100 && status <= 599) return status;
+
+  const code = String(error?.code || "");
+  const message = String(error?.message || "");
+  if (code === "NOT_FOUND" || /model.{0,40}not found/i.test(message)) return 404;
+  if (code === "RESOURCE_EXHAUSTED" || /quota|resource exhausted/i.test(message)) return 429;
+  const statusMatch = message.match(/(?:status|code)\D{0,8}(4\d\d|5\d\d)/i);
+  return statusMatch ? Number(statusMatch[1]) : null;
+}
+
+function getGeminiFailureMessage(errors) {
+  const statuses = errors.map(({ status }) => status).filter(Boolean);
+  if (statuses.length === errors.length && statuses.every((status) => status === 404)) {
+    return "Gemini models were not found or are unavailable. Check model access and try again.";
+  }
+  if (statuses.length === errors.length && statuses.every((status) => status === 429)) {
+    return "Gemini quota exceeded. Check your AI Studio quota or try again later.";
+  }
+  if (statuses.includes(429)) {
+    return `Gemini quota exceeded or unavailable (HTTP ${[...new Set(statuses)].join(", ")}). Try again later.`;
+  }
+  const lastError = errors.at(-1);
+  if (lastError?.status >= 500) {
+    return `Gemini service error (HTTP ${lastError.status}). Please try again later.`;
+  }
+  return lastError?.message
+    ? `Gemini request failed: ${lastError.message}`
+    : "Gemini request failed. Please try again.";
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
@@ -33,8 +65,8 @@ export default async function handler(req, res) {
     const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
 
     if (!geminiApiKey) {
-      console.error("Gemini API key is not configured.");
-      return res.status(500).json({ error: "AI service configuration is missing." });
+      console.error("Gemini key missing: GEMINI_API_KEY is not configured.");
+      return res.status(500).json({ error: "Gemini key missing. Configure GEMINI_API_KEY in production." });
     }
 
     if (!supabaseAnonKey) {
@@ -143,47 +175,42 @@ Keep the response organized and easy for a student to read.
       `Lecture notes:\n${cleanNotes || "No lecture notes supplied."}`
     }`;
 
-    let response;
-    let lastGeminiError;
-    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    let answer = "";
+    const geminiErrors = [];
+    const models = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
     for (const modelName of models) {
       try {
-        response = await ai.models.generateContent({
+        const response = await ai.models.generateContent({
           model: modelName,
           contents: prompt,
         });
-        break;
+        answer = response.text?.trim() || "";
+        if (answer) break;
+        const emptyResponseError = new Error("Gemini returned an empty response.");
+        emptyResponseError.status = 502;
+        throw emptyResponseError;
       } catch (error) {
-        lastGeminiError = error;
+        const status = getGeminiErrorStatus(error);
+        geminiErrors.push({ model: modelName, status, message: error.message, code: error.code });
         console.error("Gemini API request failed.", {
           model: modelName,
-          status: error.status ?? error.response?.status,
+          status,
           message: error.message,
-          error,
+          code: error.code,
         });
+        if (status === 401) {
+          return res.status(502).json({
+            error: "Gemini API key was rejected. Check GEMINI_API_KEY in production.",
+          });
+        }
       }
     }
-
-    if (!response) {
-      if (lastGeminiError) {
-        console.error("All configured Gemini models failed.", {
-          models,
-          status: lastGeminiError.status ?? lastGeminiError.response?.status,
-          message: lastGeminiError.message,
-          error: lastGeminiError,
-        });
-      }
-      return res.status(503).json({
-        error: "AI is temporarily unavailable, please try again",
-      });
-    }
-
-    const answer = response.text?.trim();
 
     if (!answer) {
-      console.error("Gemini returned an empty response.");
-      return res.status(502).json({
-        error: "The AI returned an empty answer. Please try again.",
+      console.error("All configured Gemini models failed.", { models, errors: geminiErrors });
+      const lastStatus = geminiErrors.at(-1)?.status;
+      return res.status(lastStatus === 404 ? 502 : 503).json({
+        error: getGeminiFailureMessage(geminiErrors),
       });
     }
 
@@ -196,15 +223,16 @@ Keep the response organized and easy for a student to read.
       type: error.type,
     });
 
-    if (error.status === 401) {
+    const geminiStatus = getGeminiErrorStatus(error);
+    if (geminiStatus === 401) {
       return res.status(502).json({
-        error: "The AI provider rejected the API credentials. Check your Gemini API key.",
+        error: "Gemini API key was rejected. Check GEMINI_API_KEY in production.",
       });
     }
 
-    if (error.status === 429) {
+    if (geminiStatus === 429) {
       return res.status(503).json({
-        error: "The AI service is temporarily unavailable because of a usage limit or insufficient credits.",
+        error: "Gemini quota exceeded. Check your AI Studio quota or try again later.",
       });
     }
 
