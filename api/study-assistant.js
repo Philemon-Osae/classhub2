@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 
 const tasks = {
   ask: "Explain the topic clearly as a patient tutor.",
@@ -16,12 +16,6 @@ function parseBody(body) {
     }
   }
   return typeof body === "object" ? body : {};
-}
-
-function isGeminiModelNotFound(error) {
-  return error?.status === 404
-    || error?.code === "NOT_FOUND"
-    || /not[_\s-]?found|model.{0,40}not available/i.test(error?.message || "");
 }
 
 export default async function handler(req, res) {
@@ -116,7 +110,7 @@ export default async function handler(req, res) {
         : "Generate five revision questions with suggested answers from the supplied lecture notes."
     );
 
-    const genAI = new GoogleGenerativeAI(geminiApiKey);
+    const ai = new GoogleGenAI({ apiKey: geminiApiKey });
     const systemInstruction = `
 You are ClassHub AI, a helpful academic tutor for students at the Ghana Communication Technology University (GCTU).
 
@@ -143,42 +137,48 @@ For "quiz": Create five relevant revision questions and provide suggested answer
 
 Keep the response organized and easy for a student to read.
     `.trim();
-    const prompt =
+    const prompt = `${systemInstruction}\n\n${
       (cleanCourse ? `Course context: ${cleanCourse}\n\n` : "") +
       `Student's question or topic:\n${effectiveQuestion}\n\n` +
-      `Lecture notes:\n${cleanNotes || "No lecture notes supplied."}`;
+      `Lecture notes:\n${cleanNotes || "No lecture notes supplied."}`
+    }`;
 
     let response;
-    const models = [
-      "gemini-2.0-flash",
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite",
-      "gemini-2.0-flash-lite",
-    ];
+    let lastGeminiError;
+    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
     for (const modelName of models) {
       try {
-        const model = genAI.getGenerativeModel({
+        response = await ai.models.generateContent({
           model: modelName,
-          systemInstruction,
-        });
-        response = await model.generateContent({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 1200 },
+          contents: prompt,
         });
         break;
       } catch (error) {
-        if (!isGeminiModelNotFound(error)) throw error;
-        console.warn(`Gemini model ${modelName} was not found; trying the next model.`);
+        lastGeminiError = error;
+        console.error("Gemini API request failed.", {
+          model: modelName,
+          status: error.status ?? error.response?.status,
+          message: error.message,
+          error,
+        });
       }
     }
 
     if (!response) {
+      if (lastGeminiError) {
+        console.error("All configured Gemini models failed.", {
+          models,
+          status: lastGeminiError.status ?? lastGeminiError.response?.status,
+          message: lastGeminiError.message,
+          error: lastGeminiError,
+        });
+      }
       return res.status(503).json({
         error: "AI is temporarily unavailable, please try again",
       });
     }
 
-    const answer = response.response?.text()?.trim();
+    const answer = response.text?.trim();
 
     if (!answer) {
       console.error("Gemini returned an empty response.");
@@ -205,12 +205,6 @@ Keep the response organized and easy for a student to read.
     if (error.status === 429) {
       return res.status(503).json({
         error: "The AI service is temporarily unavailable because of a usage limit or insufficient credits.",
-      });
-    }
-
-    if (isGeminiModelNotFound(error)) {
-      return res.status(503).json({
-        error: "AI is temporarily unavailable, please try again",
       });
     }
 
