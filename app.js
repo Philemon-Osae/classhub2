@@ -446,7 +446,7 @@ async function submitAuth(e) {
       const { error: profileError } = await sb.from("profiles").upsert({
         id: signupData.user.id,
         index_number: i,
-        full_name: name,
+        name,
         role: "student"
       }, { onConflict: "id", ignoreDuplicates: true });
       if (profileError) {
