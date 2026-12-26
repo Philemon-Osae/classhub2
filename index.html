@@ -32,8 +32,8 @@
     })();
   </script>
 
-  <!-- FIXED: bump v16 -> v17 so phones don't serve old cached CSS -->
-  <link rel="stylesheet" href="./style.css?v=17">
+  <!-- FIXED: bump v17 -> v18 so phones don't serve old cached CSS -->
+  <link rel="stylesheet" href="./style.css?v=18">
 </head>
 <body>
 
@@ -159,7 +159,7 @@
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", async () => {
           try {
-            await navigator.serviceWorker.register("./sw.js?v=17");
+            await navigator.serviceWorker.register("./sw.js?v=18");
           } catch (e) {
             console.warn("Service worker registration skipped:", e);
           }
@@ -184,6 +184,10 @@
           installBtn.classList.add("hidden");
           return;
         }
+        // FIXED: close other modals so install never stacks
+        document.getElementById("appConfirm")?.classList.add("hidden");
+        document.getElementById("appAlert")?.classList.add("hidden");
+        document.getElementById("readerModal")?.classList.add("hidden");
         installTitle.textContent = isIos ? "Install on iPhone or iPad" : "Install ClassHub App";
         installText.textContent = isIos
           ? "1. Tap the Share button at the bottom of Safari.\n2. Scroll down and select 'Add to Home Screen'.\n3. Tap 'Add' to launch ClassHub offline like a native app."
@@ -203,7 +207,7 @@
     })();
   </script>
 
-  <script src="./ai-study.js?v=17"></script>
-  <script type="module" src="./app.js?v=17"></script>
+  <script src="./ai-study.js?v=18"></script>
+  <script type="module" src="./app.js?v=18"></script>
 </body>
 </html>
