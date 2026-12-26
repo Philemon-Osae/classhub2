@@ -1,11 +1,11 @@
-const CACHE = "classhub-v19";
+const CACHE = "classhub-v20";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./style.css?v=19",
-  "./ai-study.js?v=19",
-  "./app.js?v=19",
+  "./style.css?v=20",
+  "./ai-study.js?v=20",
+  "./app.js?v=20",
   "./config.js",
   "./preview-data.js",
   "./icons/icon-192x192.png",
