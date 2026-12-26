@@ -1,8 +1,8 @@
 {
   "name": "classhub2",
   "version": "1.0.0",
-  "description": "",
-  "main": "ai-study.js",
+  "description": "ClassHub — GCTU BWAD Level 100 study hub: materials, past questions, timetable, announcements, and AI Study Lab.",
+  "type": "module",
   "scripts": {
     "check": "node --check api/study-assistant.js && node --check config.js && node --check preview-data.js && node --check app.js && node --check ai-study.js && node --check sw.js"
   },
@@ -11,12 +11,11 @@
     "url": "git+https://github.com/Philemon-Osae/classhub2.git"
   },
   "keywords": ["gctu", "classhub", "education", "pwa", "supabase"],
-  "type": "module",
   "bugs": {
     "url": "https://github.com/Philemon-Osae/classhub2/issues"
   },
   "homepage": "https://github.com/Philemon-Osae/classhub2#readme",
   "dependencies": {
-    "@google/genai": "latest"
+    "@google/genai": "^1.20.0"
   }
 }
