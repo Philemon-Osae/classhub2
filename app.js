@@ -204,7 +204,7 @@ function render() {
     else if (tab === "upload" && isRep()) html = renderUploadView();
     else html = renderHomeView();
     $("#content").innerHTML = html;
-    $("#searchClear")?.classList.toggle("hidden", !query); window.scrollTo({ top: 0, behavior: "smooth" });
+    $("#searchClear")?.classList.toggle("hidden", !query); window.scrollTo(0, 0);
   } catch (err) {
     console.error("Render failed:", err);
     const c = $("#content");
@@ -231,7 +231,7 @@ function captureAiInputs() { const qEl = $("#studyQuestion"); const nEl = $("#st
 document.addEventListener("click", async (e) => {
   const target = e.target.closest("[data-action]"); if (!target) return; const action = target.dataset.action;
   if (action === "go-tab") switchTab(target.dataset.tab);
-  else if (action === "go-saved") { selectedCourse = null; matFilter = "Saved"; query = ""; if ($("#search")) $("#search").value = ""; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  else if (action === "go-saved") { selectedCourse = null; matFilter = "Saved"; query = ""; if ($("#search")) $("#search").value = ""; render(); window.scrollTo(0, 0); }
   else if (action === "clear-search") { query = ""; if ($("#search")) $("#search").value = ""; render(); }
   else if (action === "close-course") { selectedCourse = null; render(); }
   else if (action === "open-course") { selectedCourse = target.dataset.code; matFilter = "All"; render(); }
