@@ -17,7 +17,6 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- FIXED: No more Plus Jakarta (Inter lookalike). Archivo + Newsreader = real school paper -->
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 
   <script>
@@ -32,8 +31,7 @@
     })();
   </script>
 
-  <!-- FIXED: bump v18 -> v19 so phones don't serve old cached CSS -->
-  <link rel="stylesheet" href="./style.css?v=19">
+  <link rel="stylesheet" href="./style.css?v=20">
 </head>
 <body>
 
@@ -43,7 +41,6 @@
         <img src="./icons/icon-192x192.png" alt="" class="brand-mark" width="36" height="36">
         <span class="brand-text">
           <span class="brand-title">ClassHub <span class="brand-dept">GCTU BWAD</span></span>
-          <!-- FIXED: removed marketing tagline, kept plain truth -->
           <span class="brand-sub">Level 100 Morning • BSc Web Application Development</span>
         </span>
       </button>
@@ -94,7 +91,6 @@
     </footer>
   </div>
 
-  <!-- Reader Modal -->
   <div id="readerModal" class="reader-modal hidden" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
     <div class="reader-header">
       <div class="reader-title-wrap">
@@ -107,7 +103,6 @@
     <div id="readerBody" class="reader-body"></div>
   </div>
 
-  <!-- Confirm Modal -->
   <div id="appConfirm" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="modal-dialog">
       <h3 id="confirmTitle">Confirm action</h3>
@@ -119,7 +114,6 @@
     </div>
   </div>
 
-  <!-- Notice Modal -->
   <div id="appAlert" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="alertTitle">
     <div class="modal-dialog">
       <h3 id="alertTitle">Notice</h3>
@@ -130,7 +124,6 @@
     </div>
   </div>
 
-  <!-- Install Guide Modal -->
   <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installTitle">
     <div class="modal-dialog">
       <h3 id="installTitle">Install ClassHub</h3>
@@ -141,8 +134,30 @@
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    window.addEventListener("error", (e) => {
+      const box = document.getElementById("content") || document.getElementById("auth");
+      if (box && !document.getElementById("js-error-box")) {
+        const d = document.createElement("div");
+        d.id = "js-error-box";
+        d.style.cssText = "background:#fee2e2;border:1px solid #b91c1c;padding:1rem;border-radius:8px;margin:1rem;font-size:.85rem;white-space:pre-wrap";
+        d.textContent = "App error: " + (e.message || "Unknown error") + "\nFile: " + (e.filename || "") + ":" + (e.lineno || "");
+        box.prepend(d);
+      }
+    });
+    window.addEventListener("unhandledrejection", (e) => {
+      const box = document.getElementById("content");
+      if (box && !document.getElementById("js-error-box")) {
+        const d = document.createElement("div");
+        d.id = "js-error-box";
+        d.style.cssText = "background:#fef3c7;border:1px solid #b45309;padding:1rem;border-radius:8px;margin:1rem;font-size:.85rem;white-space:pre-wrap";
+        d.textContent = "Loading error: " + (e.reason && e.reason.message ? e.reason.message : String(e.reason));
+        box.prepend(d);
+      }
+    });
+  </script>
 
   <script>
     (() => {
@@ -159,7 +174,14 @@
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", async () => {
           try {
-            await navigator.serviceWorker.register("./sw.js?v=19");
+            const reg = await navigator.serviceWorker.register("./sw.js?v=20");
+            reg.update();
+            let refreshing = false;
+            navigator.serviceWorker.addEventListener("controllerchange", () => {
+              if (refreshing) return;
+              refreshing = true;
+              window.location.reload();
+            });
           } catch (e) {
             console.warn("Service worker registration skipped:", e);
           }
@@ -184,7 +206,6 @@
           installBtn.classList.add("hidden");
           return;
         }
-        // FIXED: close other modals so install never stacks
         document.getElementById("appConfirm")?.classList.add("hidden");
         document.getElementById("appAlert")?.classList.add("hidden");
         document.getElementById("readerModal")?.classList.add("hidden");
@@ -207,7 +228,7 @@
     })();
   </script>
 
-  <script src="./ai-study.js?v=19"></script>
-  <script type="module" src="./app.js?v=19"></script>
+  <script src="./ai-study.js?v=20"></script>
+  <script type="module" src="./app.js?v=20"></script>
 </body>
 </html>
