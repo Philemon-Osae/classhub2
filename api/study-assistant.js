@@ -21,9 +21,12 @@ function getGeminiErrorStatus(error) {
   const message = String(error?.message || "");
   if (code === "NOT_FOUND" || /model.{0,40}not found/i.test(message)) return 404;
   if (code === "RESOURCE_EXHAUSTED" || /quota|resource exhausted/i.test(message)) return 429;
+  if (code === "UNAVAILABLE" || /high demand|overloaded|unavailable/i.test(message)) return 503;
   const m = message.match(/(?:status|code)\D{0,8}(4\d\d|5\d\d)/i);
   return m ? Number(m[1]) : null;
 }
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -67,10 +70,7 @@ export default async function handler(req, res) {
 
     const effectiveQuestion = cleanQuestion || (mode === "summarize" ? "Summarize the supplied lecture notes clearly for revision." : "Generate five revision questions with suggested answers from the supplied lecture notes.");
 
-    const ai = new GoogleGenAI({
-      apiKey: geminiApiKey,
-      httpOptions: { apiVersion: "v1" },
-    });
+    const ai = new GoogleGenAI({ apiKey: geminiApiKey, httpOptions: { apiVersion: "v1" } });
 
     const systemInstruction = `
 You are ClassHub AI, a helpful academic tutor for students at the Ghana Communication Technology University (GCTU).
@@ -86,48 +86,45 @@ STUDY TASK: ${tasks[mode]}
     let answer = "";
     const geminiErrors = [];
 
-    // FIXED: gemini-2.0-flash-001 and 1.5-flash are DEAD in 2026. Use 3.8 first.
-    // Order: newest -> oldest that still works. Plus auto-discover fallback.
+    // Lite models LAST in list but FIRST to succeed when main models are overloaded
     let models = [
       "gemini-3.8-flash",
-      "gemini-3-flash-preview",
       "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
       "gemini-2.0-flash",
+      "gemini-2.0-flash-lite",
+      "gemini-3-flash-preview",
     ];
 
-    // Auto-discover: if all above 404, ask Google what flash models exist for this key/project
-    async function discoverModels() {
-      try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1/models?key=${geminiApiKey}`);
-        const data = await r.json();
-        const found = (data.models || [])
-          .filter(m => m.name.includes("flash") && (m.supportedGenerationMethods || []).includes("generateContent"))
-          .map(m => m.name.replace("models/", ""));
-        // Put discovered first, keep our list after, no duplicates
-        if (found.length) models = [...new Set([...found, ...models])];
-      } catch {}
-    }
-
     async function tryOne(modelName) {
-      try {
-        const response = await ai.models.generateContent({
-          model: modelName,
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-        });
-        const text = response.text?.trim() || "";
-        if (text) { answer = text; return true; }
-        throw Object.assign(new Error("Gemini returned an empty response."), { status: 502 });
-      } catch (error) {
-        const status = getGeminiErrorStatus(error);
-        console.error("Gemini failed:", { model: modelName, status, message: error.message, code: error.code });
-        geminiErrors.push({ model: modelName, status, message: error.message, code: error.code });
-        if (status === 401 || status === 403) {
-          res.status(502).json({ error: `Gemini API key rejected / no permission: ${error.message}` });
-          return "stop";
+      // Retry 503 up to 3 times with backoff: 2s, 4s, 8s
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const response = await ai.models.generateContent({
+            model: modelName,
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+          });
+          const text = response.text?.trim() || "";
+          if (text) { answer = text; return true; }
+          throw Object.assign(new Error("Gemini returned an empty response."), { status: 502 });
+        } catch (error) {
+          const status = getGeminiErrorStatus(error);
+          console.error("Gemini failed:", { model: modelName, attempt: attempt + 1, status, message: error.message });
+          // 503 = overloaded, wait and retry SAME model
+          if (status === 503 && attempt < 2) {
+            await sleep(2000 * Math.pow(2, attempt)); // 2s, then 4s
+            continue;
+          }
+          geminiErrors.push({ model: modelName, status, message: error.message, code: error.code });
+          if (status === 401 || status === 403) {
+            res.status(502).json({ error: `Gemini API key rejected / no permission: ${error.message}` });
+            return "stop";
+          }
+          if (status === 429) return "stop";
+          return "next";
         }
-        if (status === 429) return "stop";
-        return "next";
       }
+      return "next";
     }
 
     for (const modelName of models) {
@@ -136,23 +133,13 @@ STUDY TASK: ${tasks[mode]}
       if (result === true) break;
     }
 
-    // If still no answer and all were 404, try discovering
-    if (!answer && geminiErrors.length && geminiErrors.every(e => e.status === 404)) {
-      await discoverModels();
-      // Only try models we haven't tried yet
-      const tried = new Set(geminiErrors.map(e => e.model));
-      for (const modelName of models.filter(m => !tried.has(m))) {
-        const result = await tryOne(modelName);
-        if (result === "stop") return;
-        if (result === true) break;
-      }
-    }
-
     if (!answer) {
       const firstReal = geminiErrors[0];
-      console.error("All Gemini models failed", { errors: geminiErrors });
+      const allOverloaded = geminiErrors.length && geminiErrors.every(e => e.status === 503);
       return res.status(503).json({
-        error: `Gemini failed (${firstReal?.status || "?"}): ${firstReal?.message || "Unknown error"}. Tried: ${models.join(", ")}`,
+        error: allOverloaded
+          ? "Gemini is overloaded right now (high demand). Please wait 30 seconds and try again — your question is saved."
+          : `Gemini failed (${firstReal?.status || "?"}): ${firstReal?.message || "Unknown error"}. Tried: ${models.join(", ")}`,
         debug: geminiErrors,
       });
     }
