@@ -14,7 +14,7 @@ export const COURSES = [
     primaryWeeks: [2, 4, 6, 8, 10],
     altRoom: "D4A",
     category: "Mathematics",
-    accent: "#0f766e",
+    accent: "#123a22",
     summary: "Logic, sets, relations, combinatorics, and graph theory foundations for computing."
   },
   {
@@ -29,7 +29,7 @@ export const COURSES = [
     primaryWeeks: [1, 5, 9],
     altRoom: "G19",
     category: "Programming",
-    accent: "#0369a1",
+    accent: "#123a22",
     summary: "Structured problem solving, control flow, functions, arrays, and debugging habits."
   },
   {
@@ -44,7 +44,7 @@ export const COURSES = [
     primaryWeeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     altRoom: null,
     category: "Productivity",
-    accent: "#4d7c0f",
+    accent: "#123a22",
     summary: "Practical spreadsheets, document automation, presentations, and database basics."
   },
   {
@@ -59,7 +59,7 @@ export const COURSES = [
     primaryWeeks: [4, 8],
     altRoom: "G19",
     category: "Systems",
-    accent: "#b45309",
+    accent: "#123a22",
     summary: "Hardware architecture, CPU cycles, memory hierarchy, binary systems, and OS concepts."
   },
   {
@@ -74,7 +74,7 @@ export const COURSES = [
     primaryWeeks: [1, 5, 9],
     altRoom: "D1",
     category: "Mathematics",
-    accent: "#0f766e",
+    accent: "#123a22",
     summary: "Number systems, matrices, linear equations, and numerical computation methods."
   },
   {
@@ -89,7 +89,7 @@ export const COURSES = [
     primaryWeeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     altRoom: null,
     category: "Society",
-    accent: "#9f1239",
+    accent: "#123a22",
     summary: "Digital ethics, human impact of computing, online communities, and technology policy."
   },
   {
@@ -104,7 +104,7 @@ export const COURSES = [
     primaryWeeks: [4, 8],
     altRoom: "D2B",
     category: "Mobile",
-    accent: "#1d4ed8",
+    accent: "#123a22",
     summary: "Mobile platforms, wireless networks, responsive UX constraints, and app lifecycles."
   }
 ];
