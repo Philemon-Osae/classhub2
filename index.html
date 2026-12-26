@@ -32,8 +32,8 @@
     })();
   </script>
 
-  <!-- FIXED: bump v17 -> v18 so phones don't serve old cached CSS -->
-  <link rel="stylesheet" href="./style.css?v=18">
+  <!-- FIXED: bump v18 -> v19 so phones don't serve old cached CSS -->
+  <link rel="stylesheet" href="./style.css?v=19">
 </head>
 <body>
 
@@ -159,7 +159,7 @@
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", async () => {
           try {
-            await navigator.serviceWorker.register("./sw.js?v=18");
+            await navigator.serviceWorker.register("./sw.js?v=19");
           } catch (e) {
             console.warn("Service worker registration skipped:", e);
           }
@@ -207,7 +207,7 @@
     })();
   </script>
 
-  <script src="./ai-study.js?v=18"></script>
-  <script type="module" src="./app.js?v=18"></script>
+  <script src="./ai-study.js?v=19"></script>
+  <script type="module" src="./app.js?v=19"></script>
 </body>
 </html>
