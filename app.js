@@ -23,7 +23,6 @@ let focusSessions = readNum(STORAGE.pomodoroSessions);
 let timerMode = "focus"; let timerRemaining = 25 * 60; let timerInterval = null; let _confirmAction = null;
 function showToast(msg, type = "info") { const stack = $("#toastStack"); if (!stack) return; const el = document.createElement("div"); el.className = "toast" + (type === "error" ? " is-error" : type === "success" ? " is-success" : ""); el.textContent = msg; stack.appendChild(el); setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(8px)"; el.style.transition = "opacity 0.2s ease, transform 0.2s ease"; setTimeout(() => el.remove(), 220); }, 3200); }
 window.showToast = showToast;
-// FIXED: modals close each other, never stack
 function showConfirm(title, msg, onOk, okLabel = "Confirm") { closeAlert(); closeReader(); $("#confirmTitle").textContent = title; $("#confirmText").textContent = msg; $("#confirmOk").textContent = okLabel; _confirmAction = onOk; $("#appConfirm").classList.remove("hidden"); document.body.style.overflow = "hidden"; }
 function closeConfirm() { $("#appConfirm").classList.add("hidden"); document.body.style.overflow = ""; _confirmAction = null; }
 function showAlert(msg, title = "Notice") { closeConfirm(); $("#alertTitle").textContent = title; $("#alertText").textContent = msg; $("#appAlert").classList.remove("hidden"); }
@@ -41,8 +40,6 @@ function formatTimer(sec) { const m = String(Math.floor(sec / 60)).padStart(2, "
 function playChime() { try { const AudioCtx = window.AudioContext || window.webkitAudioContext; if (!AudioCtx) return; const ctx = new AudioCtx(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.type = "sine"; osc.frequency.setValueAtTime(523.25, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(659.25, ctx.currentTime + 0.18); gain.gain.setValueAtTime(0.08, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65); osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.65); } catch {} }
 function getTabs() { const unreadAnns = anns.filter((a) => !seenAnnIds.has(String(a.id))).length; const list = [["home", "Home", 0], ["courses", "Courses", 0], ["pastq", "Past Questions", 0], ["tt", "Timetable", 0], ["ai", "AI Study", 0], ["ann", "Announcements", unreadAnns], ["req", "Requests", 0]]; if (isRep()) list.push(["upload", "Upload Centre", 0]); return list; }
 function setHeaderUser() { const info = $("#userInfo"); if (!me) { info.classList.add("hidden"); info.innerHTML = ""; $("#logout").classList.add("hidden"); $("#previewBanner").classList.add("hidden"); return; } info.classList.remove("hidden"); info.innerHTML = `<span class="user-name">${esc(me.name)}</span><span class="role-tag">${esc(isPreview ? "Preview" : me.role)}</span>`; $("#logout").classList.toggle("hidden", isPreview); $("#previewBanner").classList.toggle("hidden", !isPreview); }
-
-// FIXED authView - no kicker, no highlights + Forgot password
 function authView() {
   window.classHubPreviewMode = false; $("#app").classList.add("hidden"); setHeaderUser(); const a = $("#auth"); const reg = authMode === "register"; a.classList.remove("hidden");
   a.innerHTML = `
@@ -58,15 +55,12 @@ function authView() {
     <div class="field"><label for="fp" class="field-label">Password <span class="field-hint">6+ characters</span></label><div class="pw-wrap"><input id="fp" type="password" placeholder="Enter your password" class="in" autocomplete="${reg ? "new-password" : "current-password"}"><button id="pwToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button></div></div>
     ${reg ? `<div class="field"><label for="fc" class="field-label">Course rep code <span class="field-hint">Optional</span></label><input id="fc" placeholder="Only for authorised course reps" class="in"></div>` : ""}
     <p id="err" class="form-error" role="alert"></p><button id="go" type="submit" class="btn" style="width:100%">${reg ? "Create account" : "Sign in"}</button></form>
-    <div style="text-align:right;margin:-.4rem 0 .8rem"><button id="forgotBtn" type="button" style="background:none;border:0;color:var(--accent);font-size:.85rem;font-weight:600;cursor:pointer">Forgot password? Ask a rep to reset it</button></div>
     <div class="auth-divider">or explore first</div><button id="previewBtn" type="button" class="btn btn-secondary" style="width:100%">Explore live preview</button>
     <div class="auth-switch">${reg ? "Already have an account?" : "New to ClassHub?"} <button id="sw" type="button">${reg ? "Sign in" : "Register"}</button></div>
     </div></div></div>`;
   $("#sw").addEventListener("click", () => { authMode = reg ? "login" : "register"; authView(); });
   $("#pwToggle").addEventListener("click", () => { const fp = $("#fp"); const showing = fp.type === "text"; fp.type = showing ? "password" : "text"; $("#pwToggle").textContent = showing ? "Show" : "Hide"; });
-  $("#previewBtn").addEventListener("click", enterPreviewMode);
-  $("#forgotBtn")?.addEventListener("click", () => showAlert("Ask a course rep to reset your password in Supabase > Authentication > Users. Give them your 10-digit index number and they will give you a temporary password.", "Forgot password?"));
-  $("#authForm").addEventListener("submit", submitAuth);
+  $("#previewBtn").addEventListener("click", enterPreviewMode); $("#authForm").addEventListener("submit", submitAuth);
 }
 function enterPreviewMode() { isPreview = true; window.classHubPreviewMode = true; me = { ...PREVIEW_USER }; mats = [...PREVIEW_MATERIALS]; anns = [...PREVIEW_ANNOUNCEMENTS]; reqs = [...PREVIEW_REQUESTS]; seen = {}; tab = "home"; selectedCourse = null; $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden"); setHeaderUser(); render(); showToast("Exploring ClassHub in read-only Preview Mode.", "success"); }
 function exitPreviewMode() { isPreview = false; window.classHubPreviewMode = false; me = null; mats = []; anns = []; reqs = []; authView(); }
