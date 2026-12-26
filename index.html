@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ClassHub — GCTU BWAD Student Resource & Study Hub</title>
   <meta name="description" content="Find course materials, past examination questions, announcements, room-aware timetables, and an AI study tutor built for GCTU BWAD learners.">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#123a22">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ClassHub">
@@ -17,7 +17,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FIXED: No more Plus Jakarta (Inter lookalike). Archivo + Newsreader = real school paper -->
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 
   <script>
     (() => {
@@ -31,7 +32,8 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="./style.css?v=16">
+  <!-- FIXED: bump v16 -> v17 so phones don't serve old cached CSS -->
+  <link rel="stylesheet" href="./style.css?v=17">
 </head>
 <body>
 
@@ -41,7 +43,8 @@
         <img src="./icons/icon-192x192.png" alt="" class="brand-mark" width="36" height="36">
         <span class="brand-text">
           <span class="brand-title">ClassHub <span class="brand-dept">GCTU BWAD</span></span>
-          <span class="brand-sub">WhatsApp for chat. ClassHub for finding.</span>
+          <!-- FIXED: removed marketing tagline, kept plain truth -->
+          <span class="brand-sub">Level 100 Morning • BSc Web Application Development</span>
         </span>
       </button>
 
@@ -156,7 +159,7 @@
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", async () => {
           try {
-            await navigator.serviceWorker.register("./sw.js?v=16");
+            await navigator.serviceWorker.register("./sw.js?v=17");
           } catch (e) {
             console.warn("Service worker registration skipped:", e);
           }
@@ -195,12 +198,12 @@
 
       window.addEventListener("appinstalled", () => {
         deferredPrompt = null;
-        installBtn?.classList.add("hidden");
+        installBtn.classList.add("hidden");
       });
     })();
   </script>
 
-  <script src="./ai-study.js?v=16"></script>
-  <script type="module" src="./app.js?v=16"></script>
+  <script src="./ai-study.js?v=17"></script>
+  <script type="module" src="./app.js?v=17"></script>
 </body>
 </html>
