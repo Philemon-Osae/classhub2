@@ -110,6 +110,7 @@ export const COURSES = [
 ];
 
 export const TIMETABLE = {
+  SUN: [],
   MON: [],
   TUE: [["7-9 AM", "CICS 111 - ROOM D1", "CICS 111"]],
   WED: [
@@ -121,7 +122,8 @@ export const TIMETABLE = {
     ["9-11 AM", "MATH 127 - ROOM D2A", "MATH 127"],
     ["11 AM-1 PM", "CIET 151 - ROOM D1", "CIET 151"],
     ["1-3 PM", "CIMP 235 - ROOM G19", "CIMP 235"]
-  ]
+  ],
+  SAT: []
 };
 
 export const PERIODS = [
