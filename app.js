@@ -69,7 +69,12 @@ async function submitAuth(e) {
   if (!/^\d{10}$/.test(i)) return err("Index number must be exactly 10 digits."); if (p.length < 6) return err("Password must be at least 6 characters.");
   const btn = $("#go"); btn.disabled = true; btn.textContent = authMode === "login" ? "Signing in..." : "Creating account..."; let signupEmail = "";
   try {
-    if (authMode === "login") { const { error } = await sb.auth.signInWithPassword({ email: mail(i), password: p }); if (error) { err("Wrong index number or password."); btn.disabled = false; btn.textContent = "Sign in"; } return; }
+    if (authMode === "login") {
+      const { data: loginData, error } = await sb.auth.signInWithPassword({ email: mail(i), password: p });
+      if (error) { err("Wrong index number or password."); btn.disabled = false; btn.textContent = "Sign in"; return; }
+      if (loginData?.user) await boot(loginData.user);
+      return;
+    }
     const name = $("#fn").value.trim(); if (!name) { btn.disabled = false; btn.textContent = "Create account"; return err("Please enter your full name."); }
     const code = $("#fc").value.trim(); signupEmail = mail(i); busy = true;
     const { data: signupData, error } = await sb.auth.signUp({ email: signupEmail, password: p, options: { data: { index_number: i, full_name: name, rep_code: code } } }); busy = false;
@@ -78,7 +83,17 @@ async function submitAuth(e) {
     const { data } = await sb.auth.getSession(); if (data.session) { await boot(data.session.user); } else { btn.disabled = false; btn.textContent = "Create account"; err("Account created. Disable email confirmation in Supabase, then sign in."); }
   } catch (ex) { busy = false; btn.disabled = false; btn.textContent = authMode === "login" ? "Sign in" : "Create account"; if (authMode === "register") err([ex.message || "Signup request failed.", ex.code && `code: ${ex.code}`, ex.status && `status: ${ex.status}`].filter(Boolean).join(" · ")); else err("Connection error. Check your internet and try again."); }
 }
-async function boot(user) { isPreview = false; window.classHubPreviewMode = false; const { data, error } = await sb.from("profiles").select("*").eq("id", user.id).single(); if (error || !data) { await sb.auth.signOut(); return; } me = { ...data, name: data.name || data.full_name }; $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden"); setHeaderUser(); await load(); }
+async function boot(user) {
+  isPreview = false; window.classHubPreviewMode = false;
+  let profile = null;
+  try {
+    const { data, error } = await sb.from("profiles").select("*").eq("id", user.id).single();
+    if (!error && data) profile = data;
+  } catch (err) { console.warn("Profile fetch failed, using auth metadata:", err); }
+  const meta = user.user_metadata || {};
+  me = { ...(profile || {}), id: user.id, name: profile?.name || profile?.full_name || meta.full_name || meta.name || "Student", role: profile?.role || "student", index_number: profile?.index_number || meta.index_number || "" };
+  $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden"); setHeaderUser(); await load();
+}
 sb.auth.onAuthStateChange((_ev, s) => { if (busy || isPreview) return; if (s?.user && !me) boot(s.user); if (!s && !isPreview) { me = null; authView(); } });
 sb.auth.getSession().then(({ data }) => { if (!data.session && !isPreview) authView(); });
 $("#logout").addEventListener("click", () => { showConfirm("Sign out?", "You can sign back in anytime with your 10-digit index number.", () => { sb.auth.signOut(); }, "Sign out"); });
@@ -92,8 +107,8 @@ async function load() {
     if (m.error) throw m.error; if (a.error) throw a.error; if (r.error) throw r.error;
     mats = m.data || []; anns = a.data || []; reqs = r.data || [];
     if (isRep()) { const v = await sb.from("views").select("material_id"); seen = {}; (v.data || []).forEach((x) => { seen[x.material_id] = (seen[x.material_id] || 0) + 1; }); }
-    render();
-  } catch (err) { console.warn("Data sync error:", err); showToast("Could not refresh latest data. Showing cached view.", "error"); render(); }
+  } catch (err) { console.warn("Data sync error:", err); showToast("Could not refresh latest data. Showing cached view.", "error"); }
+  render();
 }
 setInterval(() => { if (me && !isPreview) load(); }, 45000);
 setInterval(() => { if (me && tab === "home" && !query) render(); }, 60000);
@@ -175,20 +190,26 @@ function renderRequestsView() { return `<div class="view-enter"><div class="page
 function renderUploadView() { return `<div class="view-enter"><div class="page-head"><div><h1 class="page-title">Upload Centre</h1><p class="page-desc">Authorised course rep tool for publishing slides, assignments, notes, and past questions.</p></div></div><section class="card" style="max-width:680px"><div class="field"><label class="field-label">Course</label><select id="cCode" class="in">${COURSES.map((c) => `<option value="${esc(c.code)}">${esc(c.code)} &mdash; ${esc(c.name)}</option>`).join("")}</select></div><div class="form-grid-2"><div class="field"><label class="field-label">Week</label><select id="cWeek" class="in">${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">Week ${i + 1}</option>`).join("")}</select></div><div class="field"><label class="field-label">Type</label><select id="cType" class="in"><option>Slides</option><option>Assignment</option><option>Past Questions</option><option>Notes</option></select></div></div><div class="field"><label class="field-label">Title</label><input id="cTitle" class="in" placeholder="e.g. Functions & Modular Design"></div><div class="field"><label class="field-label">Deadline <span class="field-hint">Optional</span></label><input id="cDl" type="datetime-local" class="in"></div><div class="field"><label class="field-label">Upload file <span class="field-hint">PDF / slides, max 25 MB</span></label><input id="cFile" type="file" class="in"></div><div class="field"><label class="field-label">Or paste Google Drive link</label><input id="cLink" class="in" placeholder="https://drive.google.com/..."></div><button id="pb" type="button" class="btn" style="width:100%" data-action="post-mat">Publish material</button>${lastMsg ? `<div class="share-preview">${esc(lastMsg)}</div><a href="${esc(wa(lastMsg))}" target="_blank" rel="noopener" class="btn btn-sm btn-wa" style="margin-top:0.6rem">Share update to WhatsApp</a>` : ""}</section></div>`; }
 function renderNav() { const tabs = getTabs(); $("#nav").innerHTML = tabs.map(([key, label, badge]) => `<button type="button" class="tab ${tab === key ? "on" : ""}" data-action="go-tab" data-tab="${esc(key)}">${esc(label)}${badge ? `<span class="tab-badge">${badge}</span>` : ""}</button>`).join(""); }
 function render() {
-  renderNav(); let html = "";
-  if (tab === "ann" && anns.length) { anns.forEach((a) => seenAnnIds.add(String(a.id))); writeJsonSet(STORAGE.seenAnns, seenAnnIds); }
-  if (query) html = renderSearchView();
-  else if (tab === "home") html = renderHomeView();
-  else if (tab === "courses") html = renderCoursesView();
-  else if (tab === "pastq") html = renderPastQuestionsView();
-  else if (tab === "tt") html = renderTimetableView();
-  else if (tab === "ai") html = renderAiStudyView();
-  else if (tab === "ann") html = renderAnnouncementsView();
-  else if (tab === "req") html = renderRequestsView();
-  else if (tab === "upload" && isRep()) html = renderUploadView();
-  else html = renderHomeView();
-  $("#content").innerHTML = html; const active = document.activeElement; if (active && ["INPUT", "SELECT", "TEXTAREA"].includes(active.tagName)) { /* keep focus */ }
-  $("#searchClear")?.classList.toggle("hidden", !query); window.scrollTo({ top: 0, behavior: "smooth" });
+  try {
+    renderNav(); let html = "";
+    if (tab === "ann" && anns.length) { anns.forEach((a) => seenAnnIds.add(String(a.id))); writeJsonSet(STORAGE.seenAnns, seenAnnIds); }
+    if (query) html = renderSearchView();
+    else if (tab === "home") html = renderHomeView();
+    else if (tab === "courses") html = renderCoursesView();
+    else if (tab === "pastq") html = renderPastQuestionsView();
+    else if (tab === "tt") html = renderTimetableView();
+    else if (tab === "ai") html = renderAiStudyView();
+    else if (tab === "ann") html = renderAnnouncementsView();
+    else if (tab === "req") html = renderRequestsView();
+    else if (tab === "upload" && isRep()) html = renderUploadView();
+    else html = renderHomeView();
+    $("#content").innerHTML = html;
+    $("#searchClear")?.classList.toggle("hidden", !query); window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (err) {
+    console.error("Render failed:", err);
+    const c = $("#content");
+    if (c) c.innerHTML = `<div class="card" style="border-color:#b91c1c"><h2 class="page-title">Could not show this view</h2><p class="page-desc">${esc(err.message || "Unknown render error")}</p><button type="button" class="btn btn-sm" data-action="go-tab" data-tab="courses">Go to Courses</button></div>`;
+  }
 }
 function switchTab(nextTab) { if (nextTab === "courses" && tab === "courses") { selectedCourse = null; } tab = nextTab; query = ""; if ($("#search")) $("#search").value = ""; if (nextTab === "courses") { /* keep */ } render(); }
 function syncTimerUI() { const disp = $("#timerDisplay"); const count = $("#focusCount"); if (disp) disp.textContent = formatTimer(timerRemaining); if (count) count.textContent = String(focusSessions); const toggle = $("#timerToggle"); if (toggle) toggle.textContent = timerInterval ? "Pause" : "Start"; }
