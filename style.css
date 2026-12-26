@@ -100,3 +100,41 @@
 
 /* Hero: split, not centred. Left text, right photo - no badge */
 .home-hero{ grid-template-columns: 1.2fr 0.8fr; text-align: left; }
+
+/* ===== MOBILE FIX - must be LAST, after DE-VIBE override ===== */
+
+.hidden{ display: none !important; }
+
+.modal-backdrop{
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  background: rgba(0,0,0,.55) !important;
+}
+.modal-backdrop.hidden{ display: none !important; }
+.modal-dialog{ width: 100% !important; max-width: 420px !important; }
+
+@media (max-width: 768px){
+  .home-hero{
+    grid-template-columns: 1fr !important;
+    text-align: left !important;
+  }
+  .home-hero img, .home-hero .hero-photo{
+    width: 100% !important;
+    height: auto !important;
+    order: 2 !important;
+  }
+  .header-inner{
+    flex-wrap: wrap !important;
+    gap: .5rem !important;
+  }
+  .app-shell, main, .search-row{
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+}
