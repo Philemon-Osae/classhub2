@@ -43,7 +43,7 @@ function setHeaderUser() { const info = $("#userInfo"); if (!me) { info.classLis
 function authView() {
   window.classHubPreviewMode = false; $("#app").classList.add("hidden"); setHeaderUser(); const a = $("#auth"); const reg = authMode === "register"; a.classList.remove("hidden");
   a.innerHTML = `
-    <div class="auth-page"><div class="auth-frame"><div class="auth-visual"><img src="./assets/study-hero.jpg" alt="Calm modern university study desk"><div class="auth-visual-content">
+    <div class="auth-page"><div class="auth-frame"><div class="auth-visual"><img src="./study-hero.jpg" alt="Calm modern university study desk"><div class="auth-visual-content">
     <h1>Everything for BWAD, in one place.</h1>
     <p>Slides, past questions, room-aware timetables, pinned notices, and an AI study tutor organized around your real BWAD courses.</p>
     <p style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.2);font-size:.82rem;opacity:.85">Sign in with your index number. Reps upload, everyone reads.</p>
