@@ -18,7 +18,6 @@
 
   function formatInline(text) {
     let out = escapeHtml(text);
-    // Inline code first so asterisks inside code stay literal
     const codeTokens = [];
     out = out.replace(/`([^`]+)`/g, function (_, code) {
       const idx = codeTokens.length;
@@ -36,41 +35,26 @@
   function renderMarkdown(raw) {
     const src = String(raw ?? "").replace(/\r\n/g, "\n").trim();
     if (!src) return "";
-
     const blocks = [];
-    // Extract fenced code blocks safely
     const placeholderSrc = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function (_, lang, code) {
       const idx = blocks.length;
       blocks.push("<pre><code" + (lang ? ' class="lang-' + escapeHtml(lang) + '"' : "") + ">" + escapeHtml(code.trimEnd()) + "</code></pre>");
       return "\n%%CODE_BLOCK_" + idx + "%%\n";
     });
-
     const lines = placeholderSrc.split("\n");
     const html = [];
     let listType = null;
-
     function closeList() {
       if (listType) {
         html.push("</" + listType + ">");
         listType = null;
       }
     }
-
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
-
-      if (!line) {
-        closeList();
-        continue;
-      }
-
+      if (!line) { closeList(); continue; }
       const codeMatch = /^%%CODE_BLOCK_(\d+)%%$/.exec(line);
-      if (codeMatch) {
-        closeList();
-        html.push(blocks[Number(codeMatch[1])] || "");
-        continue;
-      }
-
+      if (codeMatch) { closeList(); html.push(blocks[Number(codeMatch[1])] || ""); continue; }
       const headingMatch = /^(#{1,4})\s+(.+)$/.exec(line);
       if (headingMatch) {
         closeList();
@@ -78,33 +62,21 @@
         html.push("<" + level + ">" + formatInline(headingMatch[2]) + "</" + level + ">");
         continue;
       }
-
       const ulMatch = /^[-*]\s+(.+)$/.exec(line);
       if (ulMatch) {
-        if (listType !== "ul") {
-          closeList();
-          html.push("<ul>");
-          listType = "ul";
-        }
+        if (listType !== "ul") { closeList(); html.push("<ul>"); listType = "ul"; }
         html.push("<li>" + formatInline(ulMatch[1]) + "</li>");
         continue;
       }
-
       const olMatch = /^\d+\.\s+(.+)$/.exec(line);
       if (olMatch) {
-        if (listType !== "ol") {
-          closeList();
-          html.push("<ol>");
-          listType = "ol";
-        }
+        if (listType !== "ol") { closeList(); html.push("<ol>"); listType = "ol"; }
         html.push("<li>" + formatInline(olMatch[1]) + "</li>");
         continue;
       }
-
       closeList();
       html.push("<p>" + formatInline(line) + "</p>");
     }
-
     closeList();
     return html.join("\n");
   }
@@ -133,13 +105,18 @@
   window.ClassHubMarkdown = renderMarkdown;
   window.ClassHubAIHistory = loadHistory;
 
+  // FIX: app.js renders counts as .field-hint inside the label, not #questionCount
   function updateCounters() {
     const q = document.getElementById("studyQuestion");
     const n = document.getElementById("studyNotes");
-    const qc = document.getElementById("questionCount");
-    const nc = document.getElementById("notesCount");
-    if (q && qc) qc.textContent = q.value.length + " / 4,000";
-    if (n && nc) nc.textContent = n.value.length + " / 12,000";
+    if (q) {
+      const hint = q.closest(".field")?.querySelector(".field-hint");
+      if (hint) hint.textContent = q.value.length + " / 4,000";
+    }
+    if (n) {
+      const hint = n.closest(".field")?.querySelector(".field-hint");
+      if (hint) hint.textContent = n.value.length + " / 12,000";
+    }
   }
 
   document.addEventListener("input", function (event) {
@@ -258,7 +235,8 @@
         try {
           result = await response.json();
         } catch {
-          throw new Error("The server returned an invalid response. Please try again.");
+          // FIX: clearer message when /api doesn't exist (e.g. GitHub Pages static hosting)
+          throw new Error("AI server not found (404). Deploy ClassHub on Vercel with /api/study-assistant, or use Preview Mode.");
         }
 
         if (!response.ok) {
