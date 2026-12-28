@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ClassHub — GCTU BWAD Student Resource & Study Hub</title>
   <meta name="description" content="Find course materials, past examination questions, announcements, room-aware timetables, and an AI study tutor built for GCTU BWAD learners.">
-  <meta name="theme-color" content="#123a22">
+  <meta name="theme-color" content="#0a2a5e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ClassHub">
@@ -31,7 +31,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="./style.css?v=20">
+  <link rel="stylesheet" href="./style.css?v=21">
 </head>
 <body>
 
@@ -174,7 +174,7 @@
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", async () => {
           try {
-            const reg = await navigator.serviceWorker.register("./sw.js?v=20");
+            const reg = await navigator.serviceWorker.register("./sw.js?v=21");
             reg.update();
             let refreshing = false;
             navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -228,7 +228,7 @@
     })();
   </script>
 
-  <script src="./ai-study.js?v=20"></script>
-  <script type="module" src="./app.js?v=20"></script>
+  <script src="./ai-study.js?v=21"></script>
+  <script type="module" src="./app.js?v=21"></script>
 </body>
 </html>
