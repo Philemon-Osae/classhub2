@@ -31,7 +31,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="./style.css?v=21">
+  <link rel="stylesheet" href="./style.css?v=23">
 </head>
 <body>
 
@@ -174,7 +174,7 @@
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", async () => {
           try {
-            const reg = await navigator.serviceWorker.register("./sw.js?v=21");
+            const reg = await navigator.serviceWorker.register("./sw.js?v=23");
             reg.update();
             let refreshing = false;
             navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -221,6 +221,12 @@
         if (e.target === installModal) installModal.classList.add("hidden");
       });
 
+      // FIX: search × button had no handler — app.js only toggled it
+      document.getElementById("searchClear")?.addEventListener("click", () => {
+        const input = document.getElementById("search");
+        if (input) { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); }
+      });
+
       window.addEventListener("appinstalled", () => {
         deferredPrompt = null;
         installBtn.classList.add("hidden");
@@ -228,7 +234,7 @@
     })();
   </script>
 
-  <script src="./ai-study.js?v=21"></script>
-  <script type="module" src="./app.js?v=21"></script>
+  <script src="./ai-study.js?v=23"></script>
+  <script type="module" src="./app.js?v=23"></script>
 </body>
 </html>
