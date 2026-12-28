@@ -1,16 +1,16 @@
-const CACHE = "classhub-v21";
+const CACHE = "classhub-v23";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./style.css?v=21",
-  "./ai-study.js?v=21",
-  "./app.js?v=21",
+  "./style.css?v=23",
+  "./ai-study.js?v=23",
+  "./app.js?v=23",
   "./config.js",
   "./preview-data.js",
   "./icons/icon-192x192.png",
   "./icons/icon-512x512.png",
-  "./assets/study-hero.jpg"
+  "./study-hero.jpg"
 ];
 
 self.addEventListener("install", (event) => {
