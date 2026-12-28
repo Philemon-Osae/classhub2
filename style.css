@@ -2061,18 +2061,35 @@ textarea.in {
     border-radius: 0;
   }
 
+  /* FIX: was display:none — hid the login headline on phones */
   .auth-visual {
     min-height: 0;
-    height: 190px;
-    padding: 1rem;
+    height: 230px;
+    padding: 1.25rem 1rem;
+    justify-content: flex-end;
   }
 
   .auth-visual img {
-    height: 190px;
+    height: 230px;
     object-fit: cover;
   }
 
   .auth-visual-content {
+    display: block;
+  }
+
+  .auth-visual h1 {
+    font-size: 1.45rem;
+    line-height: 1.15;
+    margin-bottom: 0.35rem;
+  }
+
+  .auth-visual p {
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .auth-visual p:last-child {
     display: none;
   }
 
