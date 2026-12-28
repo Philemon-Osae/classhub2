@@ -67,7 +67,7 @@ function exitPreviewMode() { isPreview = false; window.classHubPreviewMode = fal
 async function submitAuth(e) {
   e.preventDefault(); const i = $("#fi").value.trim(); const p = $("#fp").value; const err = (m) => { $("#err").textContent = m; }; err("");
   if (!/^\d{10}$/.test(i)) return err("Index number must be exactly 10 digits."); if (p.length < 6) return err("Password must be at least 6 characters.");
-  const btn = $("#go"); btn.disabled = true; btn.textContent = authMode === "login" ? "Signing in..." : "Creating account..."; let signupEmail = "";
+  const btn = $("#go"); btn.disabled = true; btn.textContent = authMode === "login" ? "Signing in..." : "Creating account...";
   try {
     if (authMode === "login") {
       const { data: loginData, error } = await sb.auth.signInWithPassword({ email: mail(i), password: p });
@@ -76,7 +76,7 @@ async function submitAuth(e) {
       return;
     }
     const name = $("#fn").value.trim(); if (!name) { btn.disabled = false; btn.textContent = "Create account"; return err("Please enter your full name."); }
-    const code = $("#fc").value.trim(); signupEmail = mail(i); busy = true;
+    const code = $("#fc").value.trim(); const signupEmail = mail(i); busy = true;
     const { data: signupData, error } = await sb.auth.signUp({ email: signupEmail, password: p, options: { data: { index_number: i, full_name: name, rep_code: code } } }); busy = false;
     if (error) { btn.disabled = false; btn.textContent = "Create account"; if (/already|duplicate|unique/i.test(`${error.message} ${error.code || ""}`)) { err("This index number already has an account, login instead. "); const loginLink = document.createElement("a"); loginLink.href = "#login"; loginLink.textContent = "Login"; loginLink.addEventListener("click", (event) => { event.preventDefault(); authMode = "login"; authView(); }); $("#err").append(loginLink); return; } return err([error.message, error.code && `code: ${error.code}`, error.status && `status: ${error.status}`].filter(Boolean).join(" · ")); }
     if (signupData.user) { const { error: profileError } = await sb.from("profiles").upsert({ id: signupData.user.id, index_number: i, name, role: "student" }, { onConflict: "id", ignoreDuplicates: true }); if (profileError) console.error("Profile creation failed:", profileError); }
@@ -114,9 +114,37 @@ setInterval(() => { if (me && !isPreview) load(); }, 45000);
 setInterval(() => { if (me && tab === "home" && !query) render(); }, 60000);
 const PDFJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
 let pdfjsModulePromise; let readerPdfGeneration = 0; let readerPdfLoadingTask = null; let readerPdfDocument = null; let readerPdfRenderTask = null; let readerPdfRenderGeneration = 0; let readerPdfPage = 1; let readerPdfScale = 1;
-function getReaderFileType(url, mat) { let urlPath = ""; try { urlPath = new URL(url).pathname.toLowerCase(); } catch { return ""; } const title = String(mat.title || "").toLowerCase(); const extension = [urlPath, title].map((value) => value.match(/\.(pdf|pptx?|docx?|xlsx?|csv)$/)?.[1]).find(Boolean); if (extension === "pdf") return "pdf"; return extension ? "google-docs" : ""; }
-function getMaterialFilename(url, fallback = "classhub-material") { try { const encodedName = new URL(url).pathname.split("/").pop(); const filename = decodeURIComponent(encodedName || ""); if (filename) return filename.replace(/[\\/:*?"<>|]/g, "_"); } catch {} return String(fallback).replace(/[\\/:*?"<>|]/g, "_"); }
-async function downloadMaterial(url, filename, button) { button.disabled = true; try { const response = await fetch(url); if (!response.ok) throw new Error(`Download failed (${response.status}).`); const file = URL.createObjectURL(await response.blob()); const link = document.createElement("a"); link.href = file; link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(file), 60_000); } catch (error) { console.error("Material download error:", error); showToast("Could not download this file. Check your connection and try again.", "error"); } finally { button.disabled = false; } }
+function getDriveId(url) { const m = String(url || "").match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([A-Za-z0-9_-]{10,})/); return m ? m[1] : null; }
+function isDriveUrl(url) { return /drive\.google\.com/.test(String(url || "")); }
+function getDrivePreviewUrl(url) { const id = getDriveId(url); return id ? `https://drive.google.com/file/d/${id}/preview` : url; }
+function getDriveDownloadUrl(url) { const id = getDriveId(url); return id ? `https://drive.google.com/uc?export=download&id=${id}` : url; }
+function getReaderFileType(url, mat) {
+  if (isDriveUrl(url)) return "drive-preview";
+  let urlPath = ""; try { urlPath = new URL(url).pathname.toLowerCase(); } catch { return ""; }
+  const title = String(mat.title || "").toLowerCase();
+  const extension = [urlPath, title].map((value) => value.match(/\.(pdf|pptx?|docx?|xlsx?|csv)$/)?.[1]).find(Boolean);
+  if (extension === "pdf") return "pdf";
+  return extension ? "google-docs" : "";
+}
+function getMaterialFilename(url, fallback = "classhub-material") {
+  try {
+    const encodedName = new URL(url).pathname.split("/").pop();
+    const filename = decodeURIComponent(encodedName || "");
+    if (filename && filename !== "view" && filename !== "preview") return filename.replace(/[\\/:*?"<>|]/g, "_");
+  } catch {}
+  return String(fallback).replace(/[\\/:*?"<>|]/g, "_");
+}
+async function downloadMaterial(url, filename, button) {
+  if (button) button.disabled = true;
+  try {
+    if (isDriveUrl(url)) { window.open(getDriveDownloadUrl(url), "_blank", "noopener"); showToast("Opening download in Google Drive…", "success"); return; }
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Download failed (${response.status}).`);
+    const file = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a"); link.href = file; link.download = filename; document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(file), 60_000);
+  } catch (error) { console.error("Material download error:", error); showToast("Could not download this file. Check your connection and try again.", "error"); } finally { if (button) button.disabled = false; }
+}
 function getPdfJs() { if (!pdfjsModulePromise) { pdfjsModulePromise = import(PDFJS_URL).then((pdfjs) => { pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs"; return pdfjs; }).catch((error) => { pdfjsModulePromise = null; throw error; }); } return pdfjsModulePromise; }
 function showPdfReaderError(message) { const status = $("#readerPdfStatus"); if (status) { status.classList.remove("hidden"); status.innerHTML = `<span>${esc(message)}</span>`; } $("#readerPdfCanvasWrap")?.classList.add("hidden"); }
 async function renderReaderPdfPage(generation = readerPdfGeneration) {
@@ -137,6 +165,7 @@ function openReaderForMaterial(mat) {
   <button type="button" class="btn btn-sm btn-ghost" data-action="ask-ai-about" data-course="${esc(mat.course)}" data-title="${esc(mat.title)}">Ask AI about this</button>`;
   if (url) {
     if (fileType === "pdf") { body.innerHTML = `<div id="readerPdfStatus" class="reader-pdf-status"><span class="reader-pdf-spinner"></span><span>Loading PDF…</span></div><div id="readerPdfCanvasWrap" class="reader-pdf-canvas-wrap hidden"><canvas id="readerPdfCanvas"></canvas></div>`; loadReaderPdf(url); let touchStartX = null; body.ontouchstart = (event) => { touchStartX = event.changedTouches[0]?.clientX ?? null; }; body.ontouchend = (event) => { if (touchStartX === null || !readerPdfDocument) return; const distance = event.changedTouches[0]?.clientX - touchStartX; touchStartX = null; if (Math.abs(distance) < 50) return; readerPdfPage = Math.max(1, Math.min(readerPdfDocument.numPages, readerPdfPage + (distance < 0 ? 1 : -1))); renderReaderPdfPage(); }; }
+    else if (fileType === "drive-preview") { body.ontouchstart = null; body.ontouchend = null; body.innerHTML = `<iframe src="${esc(getDrivePreviewUrl(url))}" class="reader-iframe" title="${esc(mat.title)}" allow="autoplay"></iframe>`; }
     else if (fileType === "google-docs") { body.ontouchstart = null; body.ontouchend = null; body.innerHTML = `<iframe src="${esc(`https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`)}" class="reader-iframe" title="${esc(mat.title)}"></iframe>`; }
     else { body.ontouchstart = null; body.ontouchend = null; body.innerHTML = `<div class="reader-pdf-status"><span>This file type cannot be previewed. Use Download.</span></div>`; }
     if (!isPreview && mat.id) { sb.from("views").insert({ material_id: mat.id }).then(() => {}, () => {}); }
