@@ -1,6 +1,6 @@
 /* ==========================================================================
    CLASSHUB — EDITORIAL ACADEMIC DESIGN SYSTEM
-   Vanilla CSS | GCTU Academic Identity
+   Vanilla CSS | GCTU Blue + Gold Identity
    Daylight Default + Study Night Theme
    ========================================================================== */
 
@@ -15,24 +15,31 @@
   --font-display: "Newsreader", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* GCTU Academic Palette */
+  /* GCTU Official Palette - Blue + Gold */
   --bg: #ffffff;
-  --bg-elevated: #f2f2ee;
+  --bg-elevated: #f2f3f7;
   --surface: #ffffff;
-  --surface-soft: #f2f2ee;
-  --surface-hover: #e9e9e3;
+  --surface-soft: #f2f3f7;
+  --surface-hover: #e8eaf2;
 
-  --ink: #101210;
-  --ink-soft: #2b2e2b;
-  --ink-muted: #6a6e6a;
+  --ink: #0d1526;
+  --ink-soft: #2a3550;
+  --ink-muted: #667085;
 
-  --line: #d9d9d2;
-  --line-strong: #b9b9b0;
+  --line: #d9dce8;
+  --line-strong: #b8bddd;
 
-  --accent: #123a22;
-  --accent-hover: #0e2e1b;
+  /* Primary - GCTU Blue */
+  --accent: #0a2a5e;
+  --accent-hover: #08224c;
   --accent-ink: #ffffff;
-  --accent-soft: #e2ede4;
+  --accent-soft: #e6ecf8;
+
+  /* Secondary - GCTU Gold */
+  --gold: #9a7b0a;
+  --gold-bright: #c9a227;
+  --gold-hover: #b08d1f;
+  --gold-soft: #fdf6d8;
 
   --amber: #8a5a00;
   --amber-soft: #f7ecd0;
@@ -40,48 +47,53 @@
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
 
-  --success: #15803d;
-  --success-soft: #dcfce7;
+  --success: #0a2a5e;
+  --success-soft: #e6ecf8;
 
   --whatsapp: #16a34a;
   --whatsapp-hover: #15803d;
 
-  --shadow-sm: 0 1px 2px rgba(16, 18, 16, 0.04);
+  --shadow-sm: 0 1px 2px rgba(10, 42, 94, 0.06);
   --shadow-md: none;
-  --shadow-lg: 0 12px 32px rgba(16, 18, 16, 0.12);
+  --shadow-lg: 0 12px 32px rgba(10, 42, 94, 0.14);
 
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
-  --radius-full: 8px;
+  --radius-full: 999px;
 
   --header-h: 64px;
   --max-w: 1120px;
 }
 
-/* Dark theme */
+/* Dark theme - GCTU Night Blue */
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0e120e;
-  --bg-elevated: #151a15;
-  --surface: #171c17;
-  --surface-soft: #1e241e;
-  --surface-hover: #252d25;
+  --bg: #070d1d;
+  --bg-elevated: #0d1730;
+  --surface: #0e1a34;
+  --surface-soft: #162447;
+  --surface-hover: #1c2f56;
 
-  --ink: #f1f5f1;
-  --ink-soft: #c3ccc3;
-  --ink-muted: #929d92;
+  --ink: #eef2fb;
+  --ink-soft: #c2cdea;
+  --ink-muted: #8b99bb;
 
-  --line: #303a30;
-  --line-strong: #465246;
+  --line: #24365e;
+  --line-strong: #344a7a;
 
-  --accent: #7ee2a8;
-  --accent-hover: #a0edbf;
-  --accent-ink: #0e120e;
-  --accent-soft: rgba(126, 226, 168, 0.14);
+  --accent: #5b8cff;
+  --accent-hover: #7da3ff;
+  --accent-ink: #070d1d;
+  --accent-soft: rgba(91, 140, 255, 0.16);
+
+  --gold: #e8c547;
+  --gold-bright: #f2d56b;
+  --gold-hover: #f2d56b;
+  --gold-soft: rgba(232, 197, 71, 0.15);
 
   --amber: #fbbf24;
   --amber-soft: rgba(251, 191, 36, 0.14);
@@ -89,12 +101,12 @@
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.15);
 
-  --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.14);
+  --success: #5b8cff;
+  --success-soft: rgba(91, 140, 255, 0.16);
 
   --shadow-sm: none;
   --shadow-md: none;
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
 /* ==========================================================================
@@ -181,7 +193,7 @@ a {
   z-index: 50;
   min-height: var(--header-h);
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 3px solid var(--gold-bright);
 }
 
 .header-inner {
@@ -234,9 +246,14 @@ a {
 .brand-dept {
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-  letter-spacing: 0.02em;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--gold-soft);
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-bright);
 }
 
 .brand-sub {
@@ -278,14 +295,15 @@ a {
   letter-spacing: 0;
   padding: 0.1rem 0.38rem;
   border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid var(--gold-bright);
 }
 
 .preview-banner {
-  background: var(--amber-soft);
-  color: var(--amber);
-  border-bottom: 1px solid var(--line);
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-bottom: 1px solid var(--gold-bright);
   font-size: 0.8rem;
   padding: 0.45rem 1rem;
 }
@@ -301,7 +319,7 @@ a {
 }
 
 .preview-banner button {
-  background: var(--amber);
+  background: var(--accent);
   color: #fff;
   border: 0;
   border-radius: 6px;
@@ -360,7 +378,8 @@ a {
 
 .tab.on {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
+  box-shadow: inset 0 -3px 0 var(--gold-bright);
 }
 
 .tab-badge {
@@ -379,8 +398,8 @@ a {
 }
 
 .tab.on .tab-badge {
-  background: rgba(255,255,255,0.2);
-  color: #fff;
+  background: var(--gold-bright);
+  color: #0a2a5e;
 }
 
 /* ==========================================================================
@@ -472,7 +491,7 @@ a {
 }
 
 .view-enter {
-  animation: none;
+  animation: fadeSlide 0.25s ease both;
 }
 
 @keyframes fadeSlide {
@@ -522,7 +541,7 @@ a {
 }
 
 .btn-pill {
-  border-radius: 6px;
+  border-radius: 999px;
 }
 
 .btn-secondary {
@@ -562,6 +581,17 @@ a {
 
 .btn-wa:hover:not(:disabled) {
   background: var(--whatsapp-hover);
+}
+
+.btn-gold {
+  background: var(--gold-bright);
+  color: #0a2a5e;
+  border-color: var(--gold-bright);
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: var(--gold-hover);
+  color: #fff;
 }
 
 .icon-btn {
@@ -688,8 +718,8 @@ textarea.in {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(15, 23, 42, 0.14),
-    rgba(15, 23, 42, 0.82)
+    rgba(10, 42, 94, 0.14),
+    rgba(10, 42, 94, 0.88)
   );
 }
 
@@ -705,6 +735,7 @@ textarea.in {
   letter-spacing: 0.09em;
   opacity: 0.9;
   margin-bottom: 0.55rem;
+  color: var(--gold-bright);
 }
 
 .auth-visual h1 {
@@ -737,6 +768,7 @@ textarea.in {
   display: block;
   font-family: var(--font-mono);
   font-size: 1.05rem;
+  color: var(--gold-bright);
 }
 
 .auth-highlights span {
@@ -936,6 +968,7 @@ textarea.in {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--gold-bright);
 }
 
 .tag {
@@ -962,8 +995,9 @@ textarea.in {
 }
 
 .tag-amber {
-  background: var(--amber-soft);
-  color: var(--amber);
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid var(--gold-bright);
 }
 
 .tag-danger {
@@ -991,6 +1025,7 @@ textarea.in {
   gap: 1.5rem;
   align-items: center;
   text-align: left;
+  border-top: 4px solid var(--gold-bright);
 }
 
 .home-hero h1 {
@@ -1029,7 +1064,7 @@ textarea.in {
 .progress-fill {
   height: 100%;
   border-radius: 3px;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent), var(--gold-bright));
   transition: width 0.35s ease;
 }
 
@@ -1110,7 +1145,7 @@ textarea.in {
 .action-tile::after {
   content: "→";
   font-weight: 800;
-  color: var(--accent);
+  color: var(--gold-bright);
   margin-left: auto;
 }
 
@@ -1239,6 +1274,7 @@ textarea.in {
   text-align: left;
   width: 100%;
   transition: border-color 0.16s ease;
+  border-top: 3px solid var(--gold-bright);
 }
 
 .course-card:hover {
@@ -1256,6 +1292,7 @@ textarea.in {
   width: 10px;
   height: 10px;
   border-radius: 50%;
+  background: var(--gold-bright);
   flex-shrink: 0;
 }
 
@@ -1352,6 +1389,7 @@ textarea.in {
 
 .tt-day.is-today {
   border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--gold-bright);
 }
 
 .tt-day-head {
@@ -1411,8 +1449,9 @@ textarea.in {
 }
 
 .tt-room.is-alt {
-  background: var(--amber-soft);
-  color: var(--amber);
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid var(--gold-bright);
 }
 
 .tt-free {
@@ -1475,6 +1514,7 @@ textarea.in {
 .mode-btn.on {
   background: var(--accent-soft);
   border-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--gold-bright);
 }
 
 .mode-btn.on strong {
@@ -1568,8 +1608,8 @@ textarea.in {
   margin: 0.7rem 0;
   padding: 0.85rem 1rem;
   border-radius: 6px;
-  background: #101810;
-  color: #e2e8e2;
+  background: #0a1628;
+  color: #e2e8f5;
   overflow-x: auto;
   max-width: 100%;
   font-family: var(--font-mono);
@@ -1585,6 +1625,7 @@ textarea.in {
 
 .timer-card {
   text-align: center;
+  border-top: 3px solid var(--gold-bright);
 }
 
 .timer-display {
@@ -1651,8 +1692,8 @@ textarea.in {
    ========================================================================== */
 
 .ann-card.is-pinned {
-  border-color: var(--line) !important;
-  background: var(--surface) !important;
+  border-color: var(--gold-bright) !important;
+  background: var(--gold-soft) !important;
 }
 
 .ann-text {
@@ -1708,7 +1749,7 @@ textarea.in {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(7, 13, 29, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1729,6 +1770,7 @@ textarea.in {
   border-radius: 8px;
   padding: 1.5rem;
   box-shadow: var(--shadow-lg);
+  border-top: 3px solid var(--gold-bright);
 }
 
 .modal-dialog h3 {
@@ -1774,6 +1816,7 @@ textarea.in {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  border-top: 3px solid var(--gold-bright);
 }
 
 .reader-title-wrap {
@@ -1936,8 +1979,9 @@ textarea.in {
 }
 
 .toast.is-success {
-  background: var(--success);
+  background: var(--accent);
   color: #fff;
+  box-shadow: inset 0 -3px 0 var(--gold-bright);
 }
 
 @keyframes toastIn {
@@ -1993,6 +2037,16 @@ textarea.in {
 }
 
 @media (max-width: 768px) {
+  .site-header {
+    position: static;
+  }
+
+  .app-nav-wrap {
+    top: 0;
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+  }
+
   .auth-page {
     display: block;
     padding: 0;
@@ -2082,11 +2136,6 @@ textarea.in {
 
   .search-box {
     width: 100%;
-  }
-
-  .app-nav-wrap {
-    overflow-x: auto;
-    padding-bottom: 0.2rem;
   }
 
   .app-nav {
